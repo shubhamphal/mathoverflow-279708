@@ -1,0 +1,826 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\DeclareRobustCommand{\leandecl}[1]{\texttt{\frenchspacing #1}}
+
+\title[Factor-two Orlicz equivalence and complexity of ST-spaces]{Sharp factor-two Orlicz equivalence and polytope\\ complexity dichotomy for Gowers ST-spaces}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 46B45, 46E30; Secondary 46B07, 46B20, 52B11}
+\keywords{Gowers ST-spaces, Orlicz spaces, Luxemburg norm, Amemiya--Orlicz norm, symmetric norms, water-filling operator, Legendre--Fenchel duality, polytope approximation of convex bodies}
+
+\raggedbottom
+
+\begin{document}
+
+\begin{abstract}
+We resolve two open problems posed by W. Timothy Gowers on the inductive class of symmetric normed spaces obtained from the one-dimensional Euclidean space by iterating the largest-subvector projection operation $T$ and its dual water-filling operation $S$, which form the subject of a subsequent open problem on explicit polytope approximations to the unit ball of finite-dimensional Lebesgue spaces. First, to every discrete ST-space $X_w$ on $\mathbb{R}^n$ we associate a canonical globally convex nondegenerate Orlicz function $F_w$, depending solely on the fundamental sequence of $X_w$, and prove that the ST-norm sits directly between the Luxemburg norm and the Amemiya--Orlicz norm of $F_w$. Because the Amemiya--Orlicz norm never exceeds twice the Luxemburg norm, every discrete ST-space is canonically $2$-equivalent to an Orlicz space via the identity map. We prove that the universal constant $2$ is simultaneously sharp for both the Luxemburg norm and the Amemiya--Orlicz norm against arbitrary convex Orlicz functions, identify the exact universal minimax constant $2$, establish the discrete greedy converse and the infinite-dimensional sequence-space extension, and lift the entire sandwich to continuous function ST-spaces and Gowers limit spaces on $(0, t]$ and $(0, \infty)$ with exact Legendre--Fenchel duality and a bijective converse for smooth Young $N$-functions. Second, we prove a sharp single-exponential versus super-exponential dichotomy for the vertex and facet counts of ST-space unit balls: every $\alpha$-geometric block ST-space in dimension $n$ with $\alpha > 1$ has both at most $\exp((3 + 4 / (\sqrt{\alpha} - 1)) n)$ vertices and at most $\exp((3 + 4 / (\sqrt{\alpha} - 1)) n)$ facets, yielding explicit deterministic logarithmic-alternation polytope approximations for all finite-dimensional Lebesgue and normalized Orlicz spaces, whereas the unit-step alternating spaces $(ST)^m(\mathbb{R})$ and $(TS)^m(\mathbb{R})$ in $\mathbb{R}^{2m+1}$ are $\sqrt{2}$-equivalent to $\ell_2^{2m+1}$ yet have both vertex and facet counts at least $(2/3) 2^m (2m + 1)! > (2m + 1)!$ for every $m \ge 1$. All twenty-two main theorems have been formally verified in Lean using Mathlib with no additional axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{Problem Statement, Attribution, and Related Literature}
+
+A classical consequence of probabilistic convex geometry, originating in the work of Figiel, Lindenstrauss, and Milman \cite{FigielLindenstraussMilman1977}, Gluskin \cite{Gluskin1981}, and Carl and Pajor \cite{CarlPajor1988} (see also Barvinok \cite{Barvinok2014} for refined thrifty polytope approximations of general convex bodies), is that for every $1 \le p \le \infty$ and every $n \ge 1$, the unit ball of $\ell_p^n$ admits a centrally symmetric approximating polytope with fixed multiplicative distortion and simultaneously at most $\exp(C n)$ vertices and at most $\exp(C n)$ facets for an absolute constant $C > 0$. Motivated by the problem of constructing such polytopes deterministically and symmetrically, W. Timothy Gowers \cite{Gowers1999} introduced a pair of mutually dual dimension-raising operations $T$ and $S$ acting on the class $\mathcal{F}_n$ of normalized $1$-symmetric norms on $\mathbb{R}^n$ (\cite{Gowers1999}, Section 2, pp.~90--92). Starting from $(\mathbb{R}, |\cdot|)$, the operation $T : \mathcal{F}_n \to \mathcal{F}_{n+1}$ is defined by
+\begin{equation}\label{eq:1}
+(T \nu)(x) = \max_{1 \le j \le n + 1} \nu(x_1, \dots, \widehat{x}_j, \dots, x_{n+1}) \qquad (x \in \mathbb{R}^{n+1}),
+\end{equation}
+
+and the dual operation $S : \mathcal{F}_n \to \mathcal{F}_{n+1}$ is defined by
+\begin{equation}\label{eq:2}
+S \nu = \bigl(T(\nu^*)\bigr)^*, \qquad \nu^*(y) = \sup\Bigl\{\sum_{i=1}^n x_i y_i : \nu(x) \le 1\Bigr\}.
+\end{equation}
+
+A normed space $(\mathbb{R}^n, \nu)$ obtained from $(\mathbb{R}, |\cdot|)$ by an arbitrary finite sequence of applications of $T$ and $S$ is called an \emph{ST-space} (\cite{Gowers1999}, Section 2, p.~92). Iterating $T$ alone produces $\ell_\infty^n$, iterating $S$ alone produces $\ell_1^n$, and interleaving blocks of $S$ and $T$ produces rich families of $1$-symmetric polytopal norms whose unit balls approximate the unit balls of all $\ell_p^n$ spaces (\cite{Gowers1999}, Theorem 1, p.~91; Theorem 15, p.~100; Theorem 17, p.~105). Notice that if $X$ is obtained by a word $w \in \{S, T\}^{n-1}$, then its isometric dual $X^*$ is obtained by the complementary word $w^*$ formed by exchanging every $S$ and $T$.
+
+In Section 7 of \cite{Gowers1999} (pp.~107--109), W. Timothy Gowers formulated three open problems on the Banach-space and combinatorial structure of ST-spaces, and on August 27, 2017, Yemon Choi en a marre \cite{ChoiMO279708} highlighted this deterministic approximation program on MathOverflow and asked about further developments on the questions in Section 7 of \cite{Gowers1999}, singling out in particular Problem 7(A) and Problem 7(C):
+\begin{enumerate}
+\item \emph{Uniform Orlicz equivalence} (\cite{Gowers1999}, Section 7(A), p.~107; \cite{ChoiMO279708}). Determine whether there exists a universal small constant $C \ge 1$ such that every ST-space is $C$-equivalent (via the identity map on $\mathbb{R}^n$) to an Orlicz space $(\mathbb{R}^n, \|\cdot\|_\Phi)$, and clarify the converse statement indicated in \cite{Gowers1999} (Section 1, p.~89; Section 6, p.~105) that Orlicz spaces themselves arise up to a universal constant from the ST-construction and its continuous limit spaces $L_\lambda^t$ (\cite{Gowers1999}, Section 5, pp.~101--104).
+\item \emph{Vertex and facet complexity of ST-polytopes} (\cite{Gowers1999}, Section 7(C), p.~107; \cite{ChoiMO279708}). Because $S$ and $T$ exchange the roles of extreme points and facets under polarity, every ST-ball $B_X$ is a centrally symmetric polytope whose facet count equals the vertex count of $B_{X^*}$. Gowers observed (\cite{Gowers1999}, pp.~100--101 and p.~107) that unit-step alternation appears to generate super-exponentially many vertices, whereas organizing the ST-word into logarithmically many geometrically growing blocks of $S$ and $T$ should simultaneously keep both the vertex count $v(B_X)$ and the facet count $f(B_X)$ at most $\exp(C n)$ for an explicit constant $C$ independent of the dimension $n$ and exponent $p$.
+\end{enumerate}
+
+The remaining open direction in \cite{Gowers1999} (Section 7(B), p.~107), concerning higher-order symmetric schemes beyond ST-spaces such as mixed $\ell_p(\ell_q)$ norms and general symmetric Banach spaces outside the Orlicz class, lies outside the scope of the present paper; indeed, our affirmative solution to Problem 7(A) confirms that the ST-calculus itself never leaves the class of uniform factor-$2$ renormings of Orlicz spaces.
+
+Throughout the paper, an \emph{Orlicz function} (\cite{LindenstraussTzafriri1996}, Part I, Definition 4.a.1) is a function $\Phi : \mathbb{R} \to \mathbb{R}$ satisfying $\Phi(0) = 0$, continuity and convexity on $[0, \infty)$, and strict positivity $\Phi(u) > 0$ for all $u > 0$ (which automatically forces strict monotonicity on $[0, \infty)$ and $\lim_{u \to \infty} \Phi(u) = \infty$). Its \emph{Luxemburg norm} and \emph{Amemiya--Orlicz norm} (see \cite{HudzikMaligranda2000} for the equality of the Amemiya formula and the classical dual Orlicz norm in full generality) on $\mathbb{R}^n$ are given by
+\begin{equation}\label{eq:3}
+\|x\|_\Phi^{\mathrm{Lux}} = \inf\Bigl\{r > 0 : \sum_{i=1}^n \Phi\Bigl(\frac{|x_i|}{r}\Bigr) \le 1\Bigr\}, \qquad
+\|x\|_\Phi^{\mathrm{Orl}} = \inf_{k > 0} \frac{1 + \sum_{i=1}^n \Phi(k |x_i|)}{k}.
+\end{equation}
+
+When proving impossibility and sharpness lower bounds, we allow the strictly larger class of \emph{generalized (possibly degenerate) Orlicz functions}, assuming only $\Phi(0) = 0$, continuity and convexity on $[0, \infty)$, $\Phi(u) \ge 0$ for all $u \ge 0$, and $\Phi(u_0) > 0$ for at least one $u_0 > 0$ (which includes functions such as $\max(0, |u| - 1)$ that vanish on a nontrivial interval near $0$ and arise in the $\ell_\infty$ limit).
+
+\subsection{Summary of Main Results}
+
+Our first main result resolves Problem 7(A) of \cite{Gowers1999} (p.~107) and \cite{ChoiMO279708} completely, determining the exact universal minimax Orlicz renorming constant $C^* = 2$. For each integer $k \ge 1$, define the piecewise-linear convex contraction $g_k : \mathbb{R} \to \mathbb{R}$ by
+\begin{equation}\label{eq:4}
+g_k(s) = \max\Bigl(\frac{k}{k + 1}\,s,\; s - \frac{1}{k(k + 1)}\Bigr),
+\end{equation}
+
+and assign to every ST-word $w$ the canonical \emph{Gowers--Orlicz function} $F_w : \mathbb{R} \to \mathbb{R}$ recursively by
+\begin{equation}\label{eq:5}
+F_{\mathrm{base}}(u) = |u|, \qquad F_{S(w)}(u) = F_w(u), \qquad F_{T(w)}(u) = g_k\bigl(F_w(u)\bigr) \quad (w \text{ on } \mathbb{R}^k).
+\end{equation}
+
+\begin{theorem}[Discrete Luxemburg--Gowers--Amemiya Sandwich and Simultaneous Sharpness]\label{the:1.1}
+
+For every $n \ge 1$ and every ST-word $w$ on $\mathbb{R}^n$, the function $F_w$ is an even, globally $1$-Lipschitz, globally convex, nondegenerate Orlicz function determined solely by the fundamental sequence $\lambda_w(m) = \|e_1 + \dots + e_m\|_w$ ($1 \le m \le n$) via
+\begin{equation}\label{eq:6}
+F_w(u) = \int_0^{|u|} F_w'(\xi)\,d\xi, \qquad
+F_w'(\xi) = \begin{cases}
+1 & \text{if } \xi \ge 1,\\
+\lambda_w(m) / m & \text{if } \lambda_w(m + 1)^{-1} \le \xi < \lambda_w(m)^{-1}\ (1 \le m < n),\\
+\lambda_w(n) / n & \text{if } \xi < \lambda_w(n)^{-1},
+\end{cases}
+\end{equation}
+
+and satisfies the dual Young inequality $u v \le F_w(u) + F_{w^*}(v)$ for all $u \ge 0$ and $0 \le v \le 1$, together with the universal norm sandwich
+\begin{equation}\label{eq:7}
+\|x\|_{F_w}^{\mathrm{Lux}} \le \|x\|_w \le \|x\|_{F_w}^{\mathrm{Orl}} \le 2\,\|x\|_{F_w}^{\mathrm{Lux}} \qquad (x \in \mathbb{R}^n).
+\end{equation}
+
+In particular, every discrete ST-space $(\mathbb{R}^n, \nu)$ admits a nondegenerate Orlicz function $\Phi$ satisfying $\|x\|_\Phi^{\mathrm{Lux}} \le \nu(x) \le 2 \|x\|_\Phi^{\mathrm{Lux}}$ for all $x \in \mathbb{R}^n$. Moreover, the constant $2$ is simultaneously sharp for both norms: for every integer $m \ge 2$, the three-block ST-space
+\begin{equation}\label{eq:8}
+Y_m = S^{m^3 - m^2} T^{m^2 - m} S^{m - 1}(\mathbb{R}) \qquad \text{on } \mathbb{R}^{m^3}
+\end{equation}
+
+satisfies that for every generalized Orlicz function $\Phi$ and all $a, b > 0$, either $a \|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_{Y_m} \le b \|x\|_\Phi^{\mathrm{Lux}}$ for all $x \in \mathbb{R}^{m^3}$ or $a \|x\|_\Phi^{\mathrm{Orl}} \le \|x\|_{Y_m} \le b \|x\|_\Phi^{\mathrm{Orl}}$ for all $x \in \mathbb{R}^{m^3}$ implies
+\begin{equation}\label{eq:9}
+\frac{b}{a} \ge 2 - \frac{2}{m} + \frac{1}{m^2}.
+\end{equation}
+
+Consequently, the universal minimax Orlicz equivalence constant of the class of ST-spaces equals $2$ for both the Luxemburg norm and the Amemiya--Orlicz norm.
+\end{theorem}
+
+We complement Theorem 1.1 with two further discrete and sequential results (Theorems 2.7 and 2.8): for every Orlicz function $\Phi$ normalized by $\Phi(1) = 1$ and every $k \ge 0$, an explicit greedy ST-word $w_{\Phi, k}$ on $\mathbb{R}^{k+1}$ satisfies $(1/2) \|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_{w_{\Phi, k}} \le 8 \|x\|_\Phi^{\mathrm{Lux}}$ for all $x \in \mathbb{R}^{k+1}$; and for every infinite operation sequence $U : \mathbb{N} \to \{S, T\}$, the pointwise limit $F_U(u) = \lim_{k \to \infty} F_{w_k}(u)$ is a generalized Orlicz function (nondegenerate if and only if $\lambda_{w_k}(k + 1)$ is unbounded) whose Orlicz sequence space $\ell_{F_U}$ coincides with the Gowers sequence space $\ell_U$ and obeys the identical factor-$2$ sandwich $\|x\|_{F_U}^{\mathrm{Lux}} \le \|x\|_U \le \|x\|_{F_U}^{\mathrm{Orl}} \le 2 \|x\|_{F_U}^{\mathrm{Lux}}$.
+
+Our second main result lifts the theory to Gowers's continuous function ST-spaces on $[0, t)$ (\cite{Gowers1999}, Section 4, pp.~93--101), including a self-contained formalization of Gowers's pointwise growth-comparison theorem (\cite{Gowers1999}, Corollary 11, p.~99), and to the continuum limit spaces $L_\lambda^t$ (\cite{Gowers1999}, Section 5, pp.~101--104) and half-line spaces $L_\lambda(0, \infty)$ for arbitrary growth functions $\lambda$, defined without assuming concavity as continuous nondecreasing functions with $\lambda(s) > 0$ and $s \mapsto s / \lambda(s)$ nondecreasing.
+
+\begin{theorem}[Continuum Gowers Limit Spaces, Legendre--Fenchel Duality, and Bijective Converse]\label{the:1.2}
+
+Let $t > 0$ and let $\lambda : \mathbb{R} \to \mathbb{R}$ be a growth function on $(0, t]$ with dual growth function $\lambda^*(s) = s / \lambda(s)$. On step functions supported in $[0, t)$, the Gowers limit norm $\|\cdot\|_{t, \lambda}$ is subadditive, satisfies $\|\mathbf{1}_{[0, s)}\|_{t, \lambda} = \lambda(s)$ for $0 < s \le t$, and obeys exact isometric duality $(\|\cdot\|_{t, \lambda})^* = \|\cdot\|_{t, \lambda^*}$. If $\lim_{s \to 0^+} \lambda(s) = 0$, the canonical function
+\begin{equation}\label{eq:10}
+F_{t, \lambda}(u) = \begin{cases}
+\dfrac{\lambda(t)}{t}\,|u| & \text{if } |u| \le \dfrac{1}{\lambda(t)},\\[8pt]
+\dfrac{1}{t} + \displaystyle\int_{1/\lambda(t)}^{|u|} \frac{dw}{w\,s_{t, \lambda}(w)} & \text{if } |u| > \dfrac{1}{\lambda(t)},
+\end{cases}
+\qquad s_{t, \lambda}(w) = \inf\Bigl\{s \in (0, t] : \frac{1}{\lambda(s)} \le w\Bigr\},
+\end{equation}
+
+is a nondegenerate Orlicz function satisfying $\|f\|_{t, F_{t, \lambda}}^{\mathrm{Lux}} \le \|f\|_{t, \lambda} \le \|f\|_{t, F_{t, \lambda}}^{\mathrm{Orl}} \le 2 \|f\|_{t, F_{t, \lambda}}^{\mathrm{Lux}}$ for every step function $f$ on $[0, t)$, whereas if $\lambda(0^+) = c_0 > 0$, then $c_0 f^*(0) \le \|f\|_{t, \lambda} \le \lambda(t) f^*(0)$.
+
+On $(0, \infty)$, every half-line growth function $\lambda$ (satisfying $\lambda(0^+) = 0$ and $\lim_{s \to \infty} \lambda(s) = \infty$) yields a nondegenerate Orlicz function $F_\lambda(u) = \int_0^{|u|} (w s_\lambda(w))^{-1}\,dw$ satisfying the same factor-$2$ sandwich on all compactly supported step functions, with $F_{s^{1/p}}(u) = |u|^p / p$ for every $p > 1$ and exact Legendre--Fenchel conjugacy $(F_\lambda)^* = F_{\lambda^*}$ whenever both $\lambda$ and $\lambda^*$ are half-line growth functions. Conversely, every smooth Young $N$-function $\Phi(u) = \int_0^{|u|} \phi(w)\,dw$ (where $\phi$ is continuous and strictly increasing on $[0, \infty)$ with $\phi(0) = 0$ and $\lim_{w \to \infty} \phi(w) = \infty$) induces a bi-regular growth function $\lambda_\phi(s) = u_s^{-1}$, determined uniquely by $u_s \phi(u_s) = s^{-1}$ for $s > 0$, such that $F_{\lambda_\phi} = \Phi$, $F_{\lambda_\phi^*} = \Phi^*$, and $\|f\|_\Phi^{\mathrm{Lux}} \le \|f\|_{\lambda_\phi} \le \|f\|_\Phi^{\mathrm{Orl}} \le 2 \|f\|_\Phi^{\mathrm{Lux}}$.
+\end{theorem}
+
+Our third main result establishes the combinatorial polytope dichotomy answering Problem 7(C) of \cite{Gowers1999} (p.~107) and \cite{ChoiMO279708}. For a word $w$ on $\mathbb{R}^n$, write $B_w = \{x \in \mathbb{R}^n : \|x\|_w \le 1\}$, let $v(B_w)$ denote the cardinality of the set of extreme points of $B_w$, let $f(B_w)$ denote the cardinality of the set of facets (inclusion-maximal proper exposed faces) of $B_w$, and let $\mathrm{alt}(w)$ denote the number of switches between $S$ and $T$ along $w$.
+
+\begin{theorem}[Single-Exponential Versus Super-Exponential Complexity of ST-Polytopes]\label{the:1.3}
+
+Every discrete ST-ball $B_w$ is a finite-vertex, finite-facet centrally symmetric polytope satisfying $B_w = \mathrm{conv}(\mathrm{ext}(B_w))$, $f(B_w) = v(B_{w^*})$, and $v(B_{S(w)}) \le (n + 1) v(B_w)$. Furthermore:
+\begin{enumerate}
+\item ($\alpha$-geometric single-exponential upper bound.) Let $\alpha > 1$, let $bs = [(a_L, b_L), \dots, (a_1, b_1)]$ be a list of nonnegative integer block pairs with cumulative dimensions $n_0 = 1$ and $n_j = n_{j-1} + a_j + b_j$ satisfying $n_j \ge \alpha n_{j-1}$ for all $1 \le j \le L$, and let $w(bs) = T^{b_L} S^{a_L} \dots T^{b_1} S^{a_1}(\mathbb{R})$ in dimension $n = n_L$. Then
+\begin{equation}\label{eq:11}
+\max\bigl(v(B_{w(bs)}),\, f(B_{w(bs)})\bigr) \le \exp\biggl(\Bigl(3 + \frac{4}{\sqrt{\alpha} - 1}\Bigr) n\biggr).
+\end{equation}
+\item (Logarithmic-alternation approximations of $\ell_2^{4^L}$, $\ell_p^n$, and $\ell_\Phi^n$.) For every $L \ge 0$, Gowers's dyadic block word $G_L$ in dimension $n = 4^L$ (with $(a_j, b_j) = (4^{j-1}, 2 \cdot 4^{j-1})$) satisfies $\mathrm{alt}(G_L) \le 2 L$, $\|x\|_2 \le \|x\|_{G_L} \le \sqrt{2} \|x\|_2$ for all $x \in \mathbb{R}^{4^L}$, and $\max(v(B_{G_L}), f(B_{G_L})) \le e^{7 n}$. For every $p \in [1, \infty)$ and $n \ge 1$, there exists an ST-word $w$ on $\mathbb{R}^n$ with $\mathrm{alt}(w) \le 2 \lceil \log_2 n \rceil$, $(1/4) \|x\|_p \le \|x\|_w \le 8 \|x\|_p$ for all $x \in \mathbb{R}^n$, and $\max(v(B_w), f(B_w)) \le e^{13 n}$. For every Orlicz function $\Phi$ with $\Phi(1) = 1$ and every $n \ge 1$, there exists an ST-word $w$ on $\mathbb{R}^n$ with $\mathrm{alt}(w) \le 2 \lceil \log_2 n \rceil$, $(1/4) \|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_w \le 16 \|x\|_\Phi^{\mathrm{Lux}}$ for all $x \in \mathbb{R}^n$, and $\max(v(B_w), f(B_w)) \le e^{13 n}$.
+\item (Unit-step alternating super-exponential lower bound.) For every integer $m \ge 1$, both alternating ST-words $(ST)^m(\mathbb{R})$ and $(TS)^m(\mathbb{R})$ in dimension $2 m + 1$ satisfy $2^{-1/2} \|x\|_2 \le \|x\|_{(ST)^m} \le \|x\|_2 \le \|x\|_{(TS)^m} \le 2^{1/2} \|x\|_2$ for all $x \in \mathbb{R}^{2m+1}$, yet
+\begin{equation}\label{eq:12}
+\min\bigl(v(B_X),\, f(B_X)\bigr) \ge \frac{2}{3}\,2^m\,(2 m + 1)! > (2 m + 1)! \qquad \bigl(X \in \{(ST)^m(\mathbb{R}), (TS)^m(\mathbb{R})\}\bigr).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\subsection{Proof Strategy and Structural Obstructions}
+
+A naive attempt to answer Problem 7(A) begins from the fundamental sequence $\lambda_w(m) = \|e_1 + \dots + e_m\|_w$ and replaces $X_w$ by the piecewise-linear convex minorant
+\begin{equation}\label{eq:13}
+\widetilde{\Phi}_w(u) = \max\biggl(\frac{\lambda_w(n)}{n}\,|u|,\; \max_{1 \le m \le n} \frac{\lambda_w(m) |u| - 1}{m}\biggr),
+\end{equation}
+
+which encodes the coordinatewise Fenchel inequalities deduced from $\lambda_w$. While $\widetilde{\Phi}_w(u) \le F_w(u)$ holds universally, $\widetilde{\Phi}_w$ loses the additive coupling across distinct scales and can strictly exceed ratio $2$ against $\|\cdot\|_w$ (already on $T^K S^3 T S(\mathbb{R})$ with fundamental sequence $(1, 2, 2, 8/3, 10/3, 4, \dots, 4)$, the vector $x = (1, 1/2, 1/4, 1/4, 1/4, 1/4, 0, \dots, 0)$ has $\|x\|_w = 7/4$ and $\lim_{K \to \infty} \|x\|_{\widetilde{\Phi}_w}^{\mathrm{Lux}} = 6/7$, giving $\|x\|_w / \|x\|_{\widetilde{\Phi}_w}^{\mathrm{Lux}} \to 49/24 > 2$ while $\|\mathbf{1}_{6+K}\|_w = \|\mathbf{1}_{6+K}\|_{\widetilde{\Phi}_w}^{\mathrm{Lux}} = 4$). The decisive mechanism behind \eqref{eq:7} is the recursive map $g_k$ in \eqref{eq:4}, which preserves both a one-sided modular inequality under $S$ and $T$ and a sharp two-variable potential inequality under simultaneous application of $T$ to $w$ and $S$ to $w^*$:
+\begin{itemize}
+\item \emph{Lower bound $\|x\|_{F_w}^{\mathrm{Lux}} \le \|x\|_w$}: by homogeneity, this is equivalent to showing that $\|x\|_w \le 1$ implies $\sum_{i=1}^n F_w(|x_i|) \le 1$. Under $S$, water-filling compresses $(x_1^*, \dots, x_{k+1}^*)$ into $(y_1, \dots, y_k)$ of the same $\ell_1$ sum while strictly reducing convex modulars (since $F_w$ is convex with $F_w(0) = 0$). Under $T$, setting $a = F_w(x_{k+1}^*)$ and using $\sum_{i=1}^k F_w(x_i^*) \le 1$, monotonicity gives $k a \le 1$, so $g_k(a) = \frac{k}{k+1} a$, while for each $i \le k$ the inequality $F_w(x_i^*) \ge a$ yields $g_k(F_w(x_i^*)) \le F_w(x_i^*) - \frac{1}{k+1} a$; summing cancels $a$ identically.
+\item \emph{Upper bound $\|x\|_w \le \|x\|_{F_w}^{\mathrm{Orl}}$}: by isometric duality $(X_w)^* = X_{w^*}$, if $\|y\|_{w^*} \le 1$ then every coordinate obeys $|y_i| \le 1$ and $\sum_{i=1}^n F_{w^*}(|y_i|) \le 1$. Applying the dual Young inequality $u v \le F_w(u) + F_{w^*}(v)$ to $(k |x_i|, |y_i|)$ for any $k > 0$ gives $k \sum_{i=1}^n x_i y_i \le \sum_{i=1}^n F_w(k |x_i|) + 1$, and dividing by $k$ yields $\|x\|_w \le \|x\|_{F_w}^{\mathrm{Orl}}$. In turn, the Young inequality follows inductively from the monotonicity $\Psi_k(s, t) \le \Psi_{k+1}(g_k(s), t)$ of the explicit nonlinear potential
+\begin{equation}\label{eq:14}
+\Psi_k(s, t) = s + t - \frac{1}{k} + \frac{(1 - k s)_+ (1 - k t)_+}{k} \qquad (s, t \ge 0).
+\end{equation}
+\item \emph{Simultaneous sharpness of $2$}: on $Y_m = S^{m^3 - m^2} T^{m^2 - m} S^{m - 1}(\mathbb{R})$, the primal fundamental sequence jumps by $m$ across $[1, m]$, stays flat across $[m, m^2]$, and jumps by $m$ across $[m^2, m^3]$, while the dual fundamental sequence $\lambda_{Y_m^*}(k) = k / \lambda_{Y_m}(k)$ stays flat across $[1, m]$, jumps by $m$ across $[m, m^2]$, and stays flat across $[m^2, m^3]$. Evaluating any Luxemburg-equivalent generalized Orlicz function $\Phi$ at the three primal scales $1, m, m^2$ forces a single three-point secant inequality on $(1 / m) \Phi(a\,\cdot)$ over $[1 / m, 1]$ yielding $b / a \ge 2 - 2 / m + 1 / m^2$; evaluating any Amemiya-equivalent generalized Orlicz function $\Phi$ at the three dual scales $m, m^2, m^3$ forces the identical three-point secant inequality on the one-sided Fenchel conjugate $\psi(v) = \sup_{u \ge 0} (u v - \Phi(b u))$ over $[1 / m, 1]$, again yielding $b / a \ge 2 - 2 / m + 1 / m^2$.
+\item \emph{Polytope dichotomy}: for Problem 7(C), iterating $v(B_{S(w)}) \le (n + 1) v(B_w)$ step by step gives a factorial bound, which Theorem 1.3(3) shows is genuinely attained when $S$ and $T$ alternate at every step (via explicit dyadic-staircase extreme points whose signed-permutation orbits have cardinality $(2/3) 2^m (2m + 1)!$). When instead $S$ and $T$ are grouped into $\alpha$-geometric blocks $T^{b_j} S^{a_j}$ ($n_j \ge \alpha n_{j-1}$, $\alpha > 1$), a pure $S^{a_j}$ block preserves the number of signed-permutation orbits of extreme points and multiplies vertex count by at most $\binom{n_{j-1} + a_j}{n_{j-1}}$, while a pure $T^{b_j}$ block collapses the tail coordinates of every extreme point into a constant plateau determined by intersections of coordinate-order equalities and dual supporting hyperplanes; combining binomial entropy inequalities with geometric summation across $n_j \ge \alpha n_{j-1}$ yields the explicit single-exponential exponent $3 + 4 / (\sqrt{\alpha} - 1)$ for both $v(B_{w(bs)})$ and $f(B_{w(bs)}) = v(B_{w(bs)^*})$.
+\end{itemize}
+
+The paper is organized as follows. Section 2 establishes the discrete water-filling and duality foundations, the canonical Gowers--Orlicz function and dual-potential proof of Theorem 1.1, the exact three-point convexity lower bound on $Y_m$, the discrete greedy converse, and the sequence-space extension $\ell_U$. Section 3 develops continuous function ST-spaces, Gowers's Corollary 11 growth comparison, the finite-horizon and half-line limit spaces $L_\lambda^t$ and $L_\lambda(0, \infty)$, Legendre--Fenchel conjugacy, and the smooth Young $N$-function converse (Theorem 1.2). Section 4 proves polar facet duality, the $\alpha$-geometric single-exponential upper bound, the explicit approximations to $\ell_2^{4^L}$, $\ell_p^n$, and $\ell_\Phi^n$, and the super-exponential lower bound on $(ST)^m(\mathbb{R})$ and $(TS)^m(\mathbb{R})$ (Theorem 1.3). Section 5 presents exact numerical illustrations and documents the Lean formalization in \leandecl{Mathoverflow279708.lean}.
+
+\section{Discrete and Sequence ST-Spaces and the Sharp Constant Two}
+
+\subsection{Symmetric Norms, Water-Filling, and Fundamental Sequences}
+
+For $n \ge 1$, a function $\nu : \mathbb{R}^n \to \mathbb{R}$ belongs to Gowers's class $\mathcal{F}_n$ of normalized $1$-symmetric norms (\leandecl{IsOneSymmetricNorm}) if $\nu(x) \ge 0$, $\nu(x) = 0 \iff x = 0$, $\nu(c x) = |c| \nu(x)$, $\nu(x + y) \le \nu(x) + \nu(y)$, $\nu(e_i) = 1$ for every standard basis vector $e_i$, and $\nu(\varepsilon_1 x_{\sigma(1)}, \dots, \varepsilon_n x_{\sigma(n)}) = \nu(x)$ for every sign vector $\varepsilon \in \{\pm 1\}^n$ and every permutation $\sigma \in \mathfrak{S}_n$. Averaging $x$ with its single-coordinate sign reflection shows that every $\nu \in \mathcal{F}_n$ is unconditional: if $|x_i| \le |y_i|$ for all $i$, then $\nu(x) \le \nu(y)$. In particular, $\max_i |x_i| \le \nu(x) \le \sum_{i=1}^n |x_i|$ and $\nu$ is $n$-Lipschitz with respect to the $\ell_\infty$ metric.
+
+For $x \in \mathbb{R}^n$, let $x^* = (x_0^*, \dots, x_{n-1}^*)$ (using zero-based indexing \leandecl{Fin n} to match the formalization; \leandecl{descRearr}) denote the nonincreasing rearrangement of $(|x_0|, \dots, |x_{n-1}|)$. By finite inversion reduction on $\mathfrak{S}_n$, every $x, y \in \mathbb{R}^n$ satisfy the discrete Hardy--Littlewood rearrangement inequality $\sum_{i=0}^{n-1} x_i y_i \le \sum_{i=0}^{n-1} x_i^* y_i^*$. For $\nu \in \mathcal{F}_n$, the dual norm $\nu^*$ in (2) (\leandecl{dualNorm}) also lies in $\mathcal{F}_n$, satisfies the bidual identity $(\nu^*)^* = \nu$ (proved directly by Euclidean metric projection onto the compact unit ball $\{x \in \mathbb{R}^n : \nu(x) \le 1\}$), and for every $x \in \mathbb{R}^n$ admits a nonincreasing nonnegative functional $b \in \mathbb{R}^n$ with $\nu^*(b) \le 1$ and $\sum_{i=0}^{n-1} x_i^* b_i = \nu(x)$.
+
+For $\nu \in \mathcal{F}_n$ ($n \ge 1$) and $x \in \mathbb{R}^{n+1}$, unconditionality gives $(T \nu)(x) = \nu(x_0^*, \dots, x_{n-1}^*)$, so $T \nu \in \mathcal{F}_{n+1}$ and $S \nu = (T(\nu^*))^* \in \mathcal{F}_{n+1}$. Define the \emph{water-filling level} (\leandecl{waterFillLevel}) and \emph{water-filling operator} (\leandecl{waterFill}) by
+\begin{equation}\label{eq:15}
+\gamma(x) = \inf\Bigl\{\gamma \ge 0 : \sum_{j=0}^n |x_j| \le \sum_{i=0}^{n-1} \max(x_i^*, \gamma)\Bigr\}, \qquad
+W(x)_i = \max(x_i^*, \gamma(x)) \quad (0 \le i < n).
+\end{equation}
+
+\begin{proposition}[Water-Filling Formula, Isometric Duality, and Fundamental Identity; cf. \cite{Gowers1999}, Lemma 5, p.~93]\label{pro:2.1}
+
+The inductive class \leandecl{IsSTSpace} coincides with the family of norms $\|\cdot\|_w$ (\leandecl{stNorm}) indexed by syntactic words $w$ (\leandecl{STWord}). Every ST-word $w$ on $\mathbb{R}^n$ has $n \ge 1$ and $\|\cdot\|_w \in \mathcal{F}_n$. For every $\nu \in \mathcal{F}_n$ ($n \ge 1$) and $x \in \mathbb{R}^{n+1}$, we have $\gamma(x) \ge 0$, $\sum_{i=0}^{n-1} W(x)_i = \sum_{j=0}^n |x_j|$, and $(S \nu)(x) = \nu(W(x))$. Moreover, $(\|\cdot\|_w)^* = \|\cdot\|_{w^*}$, and the fundamental sequence $\lambda_w(m)$ (\leandecl{stFund}), defined recursively by $\lambda_{\mathrm{base}}(m) = 1$, $\lambda_{T(w)}(m) = \lambda_w(\min(m, k))$, and $\lambda_{S(w)}(m) = \lambda_w(m)$ for $m \le k$ with $\lambda_{S(w)}(k + 1) = \frac{k+1}{k} \lambda_w(k)$ ($w$ on $\mathbb{R}^k$), satisfies
+\begin{equation}\label{eq:16}
+\Bigl\|\sum_{i=0}^{m-1} e_i\Bigr\|_w = \lambda_w(m), \qquad \lambda_w(m)\,\lambda_{w^*}(m) = m \qquad (1 \le m \le n).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The correspondence between \leandecl{IsSTSpace} and \leandecl{STWord} and membership in $\mathcal{F}_n$ follow by structural induction. For the water-filling identity, set $g(\gamma) = \sum_{i=0}^{n-1} \max(x_i^*, \gamma)$ and $M = \sum_{j=0}^n |x_j| = \sum_{j=0}^n x_j^*$. Since $g$ is continuous with $g(M) \ge n M \ge M$ (as $n \ge 1$), the closed set $\{\gamma \ge 0 : M \le g(\gamma)\}$ attains its infimum at $\gamma(x) \ge 0$. If $x_n^* = 0$, then $g(0) = M$ and $\gamma(x) = 0$. If $x_n^* > 0$, then $g(0) = M - x_n^* < M$, so $\gamma(x) > 0$, continuity yields $g(\gamma(x)) = M$, and necessarily $x_{n-1}^* \le \gamma(x)$ (otherwise $g(\gamma(x)) = g(0) < M$).
+
+Write $w_i = W(x)_i$, so $\sum_{i=0}^{n-1} (w_i - x_i^*) = x_n^*$ and $w_i \ge x_i^*$. For any $y \in \mathbb{R}^{n+1}$ with $(T \nu^*)(y) \le 1$, the prefix $b_i = y_i^*$ ($0 \le i < n$) satisfies $\nu^*(b) \le 1$ and $y_n^* \le b_{n-1} \le b_i$, whence
+\[
+\sum_{j=0}^n x_j y_j \le \sum_{i=0}^{n-1} x_i^* b_i + x_n^* b_{n-1}
+= \sum_{i=0}^{n-1} w_i b_i - \sum_{i=0}^{n-1} (w_i - x_i^*)(b_i - b_{n-1})
+\le \sum_{i=0}^{n-1} w_i b_i \le \nu(w).
+\]
+
+Thus $(S \nu)(x) \le \nu(w)$. Conversely, choose a nonincreasing $b \ge 0$ in $\mathbb{R}^n$ with $\nu^*(b) \le 1$ and $\sum_{i=0}^{n-1} w_i b_i = \nu(w)$. If $\gamma(x) = 0$ and $x_n^* = 0$, extending $b$ by $y_n = 0$ gives $(T \nu^*)(y) = \nu^*(b) \le 1$ and $\sum_{j=0}^n y_j x_j^* = \nu(w)$. Otherwise $x_{n-1}^* \le \gamma(x)$, so the tail index set $P = \{i < n : x_i^* \le \gamma(x)\}$ is nonempty. Setting $\beta = |P|^{-1} \sum_{i \in P} b_i$ and replacing $b_i$ by $\beta$ for $i \in P$ produces a nonincreasing vector $b' \ge 0$ that is the average of $|P|$ cyclic-rotation permutations of $b$ supported on $P$, so $\nu^*(b') \le 1$ by convexity and permutation invariance. Appending $y_n = \beta$ preserves monotonicity (since $n - 1 \in P$), yields $(T \nu^*)(y) = \nu^*(b') \le 1$, and satisfies
+\[
+\sum_{j=0}^n y_j x_j^* - \sum_{i=0}^{n-1} w_i b_i'
+= \sum_{i=0}^{n-1} (w_i - x_i^*)(\beta - b_i') = 0
+\]
+
+because $b_i' = \beta$ for $i \in P$ and $w_i = x_i^*$ for $i \notin P$, while $\sum_{i=0}^{n-1} w_i b_i' = \sum_{i=0}^{n-1} w_i b_i = \nu(w)$ because $w_i = \gamma(x)$ is constant on $P$. Hence $(S \nu)(x) = (S \nu)(x^*) \ge \nu(w)$.
+
+Finally, $(\|\cdot\|_{T(w)})^* = (T \|\cdot\|_w)^* = (T (\|\cdot\|_{w^*})^*)^* = S \|\cdot\|_{w^*} = \|\cdot\|_{(T(w))^*}$ and $(\|\cdot\|_{S(w)})^* = ((T \|\cdot\|_{w^*})^*)^* = T \|\cdot\|_{w^*} = \|\cdot\|_{(S(w))^*}$ by biduality. Evaluating on $v^{(m)} = \sum_{i=0}^{m-1} e_i$ gives the recursion for $\lambda_w(m)$ (for $S(w)$ and $m = k + 1$, every $i < k$ has $v_i^{(k+1)} = 1$, so $W(v^{(k+1)}) = \frac{k+1}{k} v^{(k)}$), and $\lambda_w(m) \lambda_{w^*}(m) = m$ propagates immediately in both cases $m \le k$ and $m = k + 1$.
+\end{proof}
+
+In particular, $\lambda_w(1) = 1$, and for each $1 \le m < n$ either $\lambda_w(m + 1) = \lambda_w(m)$ or $\lambda_w(m + 1) = \frac{m+1}{m} \lambda_w(m)$; hence $m \mapsto \lambda_w(m)$ is nondecreasing and $m \mapsto \lambda_w(m) / m$ is nonincreasing.
+
+\subsection{Luxemburg--Amemiya Norms and the Canonical Gowers--Orlicz Function}
+
+\begin{lemma}[Luxemburg and Amemiya--Orlicz Norms]\label{lem:2.2}
+
+For every generalized Orlicz function $\Phi$ and every $x \in \mathbb{R}^n$, we have $0 \le \|x\|_\Phi^{\mathrm{Lux}}$, $\|x\|_\Phi^{\mathrm{Lux}} = 0 \iff x = 0$, positive homogeneity $\|c x\|_\Phi^{\mathrm{Lux}} = |c| \|x\|_\Phi^{\mathrm{Lux}}$, subadditivity $\|x + y\|_\Phi^{\mathrm{Lux}} \le \|x\|_\Phi^{\mathrm{Lux}} + \|y\|_\Phi^{\mathrm{Lux}}$, the closed-ball characterization $\|x\|_\Phi^{\mathrm{Lux}} \le r \iff \sum_{i=0}^{n-1} \Phi(|x_i| / r) \le 1$ for $r > 0$, and the universal inequalities
+\begin{equation}\label{eq:17}
+\|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_\Phi^{\mathrm{Orl}} \le 2\,\|x\|_\Phi^{\mathrm{Lux}}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Convexity on $[0, \infty)$ with $\Phi(0) = 0$ implies $\Phi(\theta u) \le \theta \Phi(u)$ for all $\theta \in [0, 1]$ and $u \ge 0$, hence monotonicity on $[0, \infty)$ and linear growth $\Phi(u) \ge (\Phi(u_0) / u_0) u$ for $u \ge u_0$, where $\Phi(u_0) > 0$. Continuity at $0$ with $\Phi(0) = 0$ ensures that the admissible set $S(x) = \{r > 0 : \sum_i \Phi(|x_i| / r) \le 1\}$ is nonempty; linear growth forces $\|x\|_\Phi^{\mathrm{Lux}} > 0$ whenever $x \ne 0$; and continuity on $[0, \infty)$ shows that $S(x)$ is closed in $(0, \infty)$, giving the closed-ball equivalence and, via standard convex combinations with weights $a / (a + b)$ and $b / (a + b)$, subadditivity. For any $k > 0$, write $M = \sum_i \Phi(k |x_i|) \ge 0$ and $r = (1 + M) / k > 0$; since $(1 + M)^{-1} \in (0, 1]$, we have
+\[
+\sum_{i=0}^{n-1} \Phi\Bigl(\frac{|x_i|}{r}\Bigr) = \sum_{i=0}^{n-1} \Phi\Bigl(\frac{k |x_i|}{1 + M}\Bigr) \le \frac{M}{1 + M} \le 1,
+\]
+
+so $\|x\|_\Phi^{\mathrm{Lux}} \le r$; taking the infimum over $k > 0$ yields $\|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_\Phi^{\mathrm{Orl}}$. Conversely, for every $r \in S(x)$, setting $k = r^{-1} > 0$ gives $\|x\|_\Phi^{\mathrm{Orl}} \le (1 + \sum_i \Phi(|x_i| / r)) r \le 2 r$; taking the infimum over $r \in S(x)$ yields $\|x\|_\Phi^{\mathrm{Orl}} \le 2 \|x\|_\Phi^{\mathrm{Lux}}$.
+\end{proof}
+
+We now analyze the canonical Gowers--Orlicz function $F_w$ (\leandecl{gowersOrlicz}) defined in \eqref{eq:4}--\eqref{eq:5}, together with its piecewise-constant right derivative $F_w'$ (\leandecl{gowersOrliczDeriv}) in \eqref{eq:6} and the Fenchel minorant $\widetilde{\Phi}_w$ (\leandecl{fenchelMinorant}) in \eqref{eq:13}.
+
+\begin{lemma}[Structure and Dual-Potential Young Inequality for $F_w$]\label{lem:2.3}
+
+For every ST-word $w$ on $\mathbb{R}^n$:
+\begin{enumerate}
+\item $F_w$ is an even, globally $1$-Lipschitz, globally convex, nondegenerate Orlicz function that is strictly increasing on $[0, \infty)$ and satisfies $F_w(u) = \int_0^{|u|} F_w'(\xi)\,d\xi$ and $\widetilde{\Phi}_w(u) \le F_w(u)$ for all $u \in \mathbb{R}$.
+\item For all $m \in \{1, \dots, n\}$ and $u \in \mathbb{R}$,
+\begin{equation}\label{eq:18}
+\frac{\lambda_w(m)}{m}\,|u| - \frac{1}{m} + \frac{1}{n} \le F_w(u),
+\end{equation}
+with exact linear regimes $F_w(u) = \frac{\lambda_w(n)}{n} u$ for $0 \le u \le \lambda_w(n)^{-1}$ and $F_w(u) = F_w(1) + (u - 1)$ for $u \ge 1$, and exact breakpoint values $F_w(\lambda_w(n)^{-1}) = n^{-1}$ and, more generally, $F_w(\lambda_w(m)^{-1}) = n^{-1} + \sum_{m \le j < n,\, \lambda_w(j+1) > \lambda_w(j)} (j(j + 1))^{-1} \le m^{-1}$ for every $1 \le m \le n$ (with equality $F_w(\lambda_w(m)^{-1}) = m^{-1}$ when every step above $m$ is an $S$-step).
+\item For all $u \ge 0$ and $0 \le v \le 1$, the dual Young inequality holds:
+\begin{equation}\label{eq:19}
+u v \le F_w(u) + F_{w^*}(v).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For each $k \ge 1$, the two affine branches $\frac{k}{k+1} s$ and $s - \frac{1}{k(k+1)}$ of $g_k$ agree at $s = k^{-1}$ (with common value $(k + 1)^{-1}$), have slopes $\frac{k}{k+1} \in (0, 1)$ and $1$, and satisfy $g_k(0) = 0$ and $g_k(s) > 0$ for $s > 0$. Hence $g_k$ is strictly increasing, $1$-Lipschitz, and globally convex, with $g_k(s) = \frac{k}{k+1} s$ for $s \le k^{-1}$ and $g_k(s) = s - \frac{1}{k(k+1)}$ for $s \ge k^{-1}$. Inducting on $w$ shows immediately that $F_w$ is even, $1$-Lipschitz (hence continuous), globally convex (as $g_k$ is nondecreasing and convex), strictly increasing on $[0, \infty)$, and satisfies $F_w(0) = 0$ and $F_w(u) > 0$ for $u > 0$.
+
+Inequality \eqref{eq:18} and the two linear regimes also follow by induction on $w$. They are identities for $w = \mathrm{base}$ ($n = 1$, $F_w(u) = |u|$, $\lambda_w(1) = 1$). Passing from $w$ on $\mathbb{R}^k$ to $S(w)$ leaves $F_w$ and $\lambda_w(k) / k = \lambda_{S(w)}(k + 1) / (k + 1)$ unchanged while replacing $k^{-1}$ by the smaller term $(k + 1)^{-1}$. Passing from $w$ to $T(w)$ subtracts $\frac{1}{k(k+1)} = \frac{1}{k} - \frac{1}{k+1}$ on the second branch of $g_k$ (preserving \eqref{eq:18} for $m \le k$ and the slope-$1$ regime for $u \ge 1$, since $F_w(1) \ge 1 - 1 + k^{-1} = k^{-1}$) and multiplies by $\frac{k}{k+1}$ on the first branch (preserving \eqref{eq:18} for $m = k + 1$ and the initial linear regime on $[0, \lambda_w(k)^{-1}]$, where $F_w(u) = \frac{\lambda_w(k)}{k} u \le k^{-1}$). Since $n^{-1} > 0$, (18) immediately implies $\widetilde{\Phi}_w(u) \le F_w(u)$.
+
+For the integral identity \eqref{eq:6}, induct on $w$. Under $S(w)$, $\lambda_{S(w)}(k + 1) / (k + 1) = \lambda_w(k) / k$, so $F_{S(w)}'(\xi) = F_w'(\xi)$ identically for all $\xi \in \mathbb{R}$. Under $T(w)$, $\lambda_{T(w)}(k + 1) = \lambda_w(k)$, so the interval $[\lambda_{T(w)}(k + 1)^{-1}, \lambda_{T(w)}(k)^{-1})$ is empty, $F_{T(w)}'(\xi) = F_w'(\xi)$ for $\xi \ge \lambda_w(k)^{-1}$, and $F_{T(w)}'(\xi) = \frac{k}{k+1} F_w'(\xi) = \frac{\lambda_w(k)}{k + 1}$ for $\xi < \lambda_w(k)^{-1}$. On $[0, \lambda_w(k)^{-1}]$ both sides equal $\frac{\lambda_w(k)}{k + 1} u$; on $[\lambda_w(k)^{-1}, \infty)$ both sides equal $(k + 1)^{-1} + F_w(u) - k^{-1} = g_k(F_w(u))$ because $F_w(\lambda_w(k)^{-1}) = k^{-1}$.
+
+To prove the Young inequality \eqref{eq:19}, consider the potential $\Psi_k(s, t)$ defined in \eqref{eq:14}. We claim that for every integer $k \ge 1$ and all $s, t \ge 0$,
+\begin{equation}\label{eq:20}
+\Psi_k(s, t) \le \Psi_{k+1}\bigl(g_k(s), t\bigr).
+\end{equation}
+
+Split into two cases on $s$:
+\begin{itemize}
+\item \emph{Case 1: $s \le k^{-1}$.} Then $g_k(s) = \frac{k}{k+1} s$, so $1 - (k + 1) g_k(s) = 1 - k s \ge 0$.
+\begin{itemize}
+\item If $t \le (k + 1)^{-1}$ (hence $t \le k^{-1}$), direct algebra simplifies both sides cleanly: $\Psi_k(s, t) = k s t$ and $\Psi_{k+1}(g_k(s), t) = (k + 1) (\frac{k}{k+1} s) t = k s t$, so equality holds.
+\item If $(k + 1)^{-1} < t \le k^{-1}$, then $(1 - (k + 1) t)_+ = 0$ and $\Psi_k(s, t) = k s t$, whereas $\Psi_{k+1}(g_k(s), t) = \frac{k}{k+1} s + t - \frac{1}{k+1}$; their difference is
+\[
+\Psi_{k+1}(g_k(s), t) - \Psi_k(s, t) = (1 - k s)\Bigl(t - \frac{1}{k + 1}\Bigr) \ge 0.
+\]
+\item If $t > k^{-1}$, then $(1 - k t)_+ = (1 - (k + 1) t)_+ = 0$, so $\Psi_{k+1}(g_k(s), t) - \Psi_k(s, t) = \frac{1 - k s}{k(k + 1)} \ge 0$.
+\end{itemize}
+\item \emph{Case 2: $s > k^{-1}$.} Then $g_k(s) = s - \frac{1}{k(k+1)} > \frac{1}{k+1}$, so both $(1 - k s)_+$ and $(1 - (k + 1) g_k(s))_+$ vanish, and therefore
+\[
+\Psi_{k+1}(g_k(s), t) = \Bigl(s - \frac{1}{k(k + 1)}\Bigr) + t - \frac{1}{k + 1} = s + t - \frac{1}{k} = \Psi_k(s, t).
+\]
+\end{itemize}
+
+Thus \eqref{eq:20} holds universally, and by symmetry $\Psi_k(s, t) \le \Psi_{k+1}(s, g_k(t))$ as well. Now fix $0 \le u \le 1$ and $0 \le v \le 1$. For $w = \mathrm{base}$ ($n = 1$), $\Psi_1(F_w(u), F_{w^*}(v)) = \Psi_1(u, v) = u + v - 1 + (1 - u)(1 - v) = u v$. Since $T$ applies $g_k$ to $F_w$ while fixing $F_{w^*}$, and $S$ fixes $F_w$ while applying $g_k$ to $F_{w^*}$, induction via \eqref{eq:20} yields $u v \le \Psi_n(F_w(u), F_{w^*}(v))$ for every $w$ on $\mathbb{R}^n$. Moreover, for any $s, t \ge 0$,
+\begin{equation}\label{eq:21}
+\Psi_n(s, t) \le s + t,
+\end{equation}
+
+because $(1 - n s)_+ (1 - n t)_+ \le 1$ for all $s, t \ge 0$ (each factor lies in $[0, 1]$), so $-\frac{1}{n} + \frac{(1 - n s)_+ (1 - n t)_+}{n} \le 0$. Combining gives $u v \le F_w(u) + F_{w^*}(v)$ for $0 \le u, v \le 1$. Finally, if $u > 1$ and $0 \le v \le 1$, then $F_w(u) = F_w(1) + (u - 1)$ and $(u - 1) v \le u - 1$, so
+\[
+u v = 1 \cdot v + (u - 1) v \le F_w(1) + F_{w^*}(v) + (u - 1) = F_w(u) + F_{w^*}(v).\qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Discrete Luxemburg--Gowers--Amemiya Sandwich]\label{the:2.4}
+
+For every ST-word $w$ on $\mathbb{R}^n$ and every $x \in \mathbb{R}^n$,
+\begin{equation}\label{eq:22}
+\|x\|_{F_w}^{\mathrm{Lux}} \le \|x\|_w \le \|x\|_{F_w}^{\mathrm{Orl}} \le 2\,\|x\|_{F_w}^{\mathrm{Lux}}.
+\end{equation}
+
+Consequently, every discrete ST-space $(\mathbb{R}^n, \nu)$ admits a nondegenerate Orlicz function $\Phi$ with $\|x\|_\Phi^{\mathrm{Lux}} \le \nu(x) \le 2 \|x\|_\Phi^{\mathrm{Lux}}$ for all $x \in \mathbb{R}^n$, resolving \cite{Gowers1999}, Section 7(A), p.~107 and \cite{ChoiMO279708}.
+\end{theorem}
+
+\begin{proof}
+Step 1 (Modular lower bound). We prove by induction on $w$ that $\|x\|_w \le 1$ implies $\sum_{i=0}^{n-1} F_w(|x_i|) \le 1$. For $w = \mathrm{base}$ this is $|x_0| \le 1$. Suppose the claim holds for $w$ on $\mathbb{R}^k$.
+\begin{itemize}
+\item For $T(w)$: let $x \in \mathbb{R}^{k+1}$ have $\|x\|_{T(w)} = \|(x_0^*, \dots, x_{k-1}^*)\|_w \le 1$, and put $s_j = F_w(x_j^*) \ge 0$ for $0 \le j \le k$. By induction $\sum_{i=0}^{k-1} s_i \le 1$, and by monotonicity $s_k \le s_i$ for all $i < k$, so $k s_k \le \sum_{i=0}^{k-1} s_i \le 1$, i.e., $s_k \le k^{-1}$. Hence $g_k(s_k) = \frac{k}{k+1} s_k$. We also claim that $g_k(s) \le s - \frac{1}{k+1} s_k$ for every $s \ge s_k$: indeed $\frac{k}{k+1} s = s - \frac{1}{k+1} s \le s - \frac{1}{k+1} s_k$ (since $s \ge s_k$), and $s - \frac{1}{k(k+1)} \le s - \frac{1}{k+1} s_k$ (since $s_k \le k^{-1}$). Applying this to each $s_i$ ($0 \le i < k$) and rearranging gives
+\begin{equation}\label{eq:23}
+\sum_{j=0}^k F_{T(w)}(|x_j|) = \sum_{i=0}^{k-1} g_k(s_i) + g_k(s_k)
+\le \sum_{i=0}^{k-1} \Bigl(s_i - \frac{s_k}{k + 1}\Bigr) + \frac{k}{k + 1}\,s_k
+= \sum_{i=0}^{k-1} s_i \le 1.
+\end{equation}
+\item For $S(w)$: let $x \in \mathbb{R}^{k+1}$ have $\|x\|_{S(w)} = \|W(x)\|_w \le 1$, with water-filling level $\gamma = \gamma(x) \ge 0$ and $w_i = \max(x_i^*, \gamma)$. By induction $\sum_{i=0}^{k-1} F_w(w_i) \le 1$, so it suffices to show $\sum_{j=0}^k F_w(x_j^*) \le \sum_{i=0}^{k-1} F_w(w_i)$. If $\gamma = 0$ and $x_k^* = 0$, both sums are equal (as $F_w(0) = 0$). Otherwise $\gamma > 0$ and $x_k^* \le \gamma$. Since $F_w$ is convex on $[0, \infty)$ with $F_w(0) = 0$, every $u \in [0, \gamma]$ satisfies $F_w(u) \le (F_w(\gamma) / \gamma) u$. For each $i < k$, if $x_i^* \le \gamma$ then $w_i = \gamma$ and $F_w(w_i) - F_w(x_i^*) \ge (F_w(\gamma) / \gamma)(\gamma - x_i^*) = (F_w(\gamma) / \gamma)(w_i - x_i^*)$, whereas if $x_i^* > \gamma$ then $w_i = x_i^*$ and both sides vanish. Summing over $i < k$ and using $\sum_{i=0}^{k-1} (w_i - x_i^*) = x_k^*$ gives
+\begin{equation}\label{eq:24}
+\sum_{i=0}^{k-1} \bigl(F_w(w_i) - F_w(x_i^*)\bigr)
+\ge \frac{F_w(\gamma)}{\gamma} \sum_{i=0}^{k-1} (w_i - x_i^*)
+= \frac{F_w(\gamma)}{\gamma}\,x_k^* \ge F_w(x_k^*).
+\end{equation}
+\end{itemize}
+
+If $x = 0$, then $\|x\|_{F_w}^{\mathrm{Lux}} = 0 = \|x\|_w$; if $x \ne 0$, setting $r = \|x\|_w > 0$ gives $\|r^{-1} x\|_w = 1$, hence $\sum_i F_w(|x_i| / r) \le 1$, so $\|x\|_{F_w}^{\mathrm{Lux}} \le \|x\|_w$ by Lemma 2.2.
+
+Step 2 (Amemiya upper bound). For any $x \in \mathbb{R}^n$ and any $y \in \mathbb{R}^n$ with $\|y\|_{w^*} \le 1$, unconditionality gives $|y_i| \le \|y\|_{w^*} \le 1$ for every $i$, and Step 1 applied to $w^*$ gives $\sum_{i=0}^{n-1} F_{w^*}(|y_i|) \le 1$. By Lemma 2.3(3), for every $k > 0$,
+\begin{equation}\label{eq:25}
+\sum_{i=0}^{n-1} x_i y_i \le \frac{1}{k} \sum_{i=0}^{n-1} (k |x_i|)\,|y_i|
+\le \frac{1}{k} \sum_{i=0}^{n-1} \bigl(F_w(k |x_i|) + F_{w^*}(|y_i|)\bigr)
+\le \frac{1 + \sum_{i=0}^{n-1} F_w(k |x_i|)}{k}.
+\end{equation}
+
+Taking the supremum over $\|y\|_{w^*} \le 1$ (using $\|\cdot\|_w = (\|\cdot\|_{w^*})^*$ from Proposition 2.1) and the infimum over $k > 0$ gives $\|x\|_w \le \|x\|_{F_w}^{\mathrm{Orl}}$. The final inequality $\|x\|_{F_w}^{\mathrm{Orl}} \le 2 \|x\|_{F_w}^{\mathrm{Lux}}$ follows from Lemma 2.2.
+\end{proof}
+
+\subsection{Simultaneous Sharpness of the Constant Two and Exact Minimax Theorem}
+
+Fix an integer $m \ge 2$ and consider the three-block space $Y_m = S^{m^3 - m^2} T^{m^2 - m} S^{m - 1}(\mathbb{R})$ of dimension $N = m^3$ (\leandecl{interleavedWord m}), constructed from $(\mathbb{R}, |\cdot|)$ by applying $m - 1$ steps of $S$ (reaching $\ell_1^m$), then $m^2 - m$ steps of $T$ (reaching dimension $m^2$), and finally $m^3 - m^2$ steps of $S$ (reaching dimension $m^3$). Its dual is $Y_m^* = T^{m^3 - m^2} S^{m^2 - m} T^{m - 1}(\mathbb{R})$. The fundamental values of $Y_m$ and $Y_m^*$ at the three transition scales $1$, $m$, $m^2$, and $m^3$ are
+\begin{equation}\label{eq:26}
+\begin{aligned}
+\lambda_{Y_m}(1) &= 1, &\quad \lambda_{Y_m}(m) &= m, &\quad \lambda_{Y_m}(m^2) &= m, &\quad \lambda_{Y_m}(m^3) &= m^2,\\
+\lambda_{Y_m^*}(1) &= 1, &\quad \lambda_{Y_m^*}(m) &= 1, &\quad \lambda_{Y_m^*}(m^2) &= m, &\quad \lambda_{Y_m^*}(m^3) &= m.
+\end{aligned}
+\end{equation}
+
+The simultaneous sharpness proof for both Luxemburg and Amemiya--Orlicz norms reduces to a single three-point convexity lemma on $[0, 1]$.
+
+\begin{lemma}[Three-Point Convexity Lower Bound]\label{lem:2.5}
+
+Let $m \ge 2$ be an integer, let $\psi : \mathbb{R} \to \mathbb{R}$ be convex on $[0, 1]$, and let $C \in [1, m)$ satisfy
+\begin{equation}\label{eq:27}
+\psi\Bigl(\frac{1}{m}\Bigr) \le \frac{1}{m^3}, \qquad
+\psi(1) \le \frac{1}{m}, \qquad
+\frac{1}{m^2} \le \psi\Bigl(\frac{C}{m}\Bigr).
+\end{equation}
+
+Then $C \ge 2 - \frac{2}{m} + \frac{1}{m^2}$.
+\end{lemma}
+
+\begin{proof}
+Set $\theta = (C - 1) / (m - 1)$. Since $1 \le C < m$ and $m \ge 2$, we have $\theta \ge 0$, $1 - \theta = (m - C) / (m - 1) \ge 0$, and $(1 - \theta)(1 / m) + \theta \cdot 1 = C / m$. Applying convexity of $\psi$ on $[0, 1]$ together with $1 - \theta \le 1$ gives
+\begin{equation}\label{eq:28}
+\frac{1}{m^2} \le \psi\Bigl(\frac{C}{m}\Bigr)
+\le (1 - \theta)\,\psi\Bigl(\frac{1}{m}\Bigr) + \theta\,\psi(1)
+\le (1 - \theta)\,\frac{1}{m^3} + \theta\,\frac{1}{m}
+\le \frac{1}{m^3} + \frac{C - 1}{m(m - 1)}.
+\end{equation}
+
+Multiplying both sides of \eqref{eq:28} by $m(m - 1) > 0$ yields $\frac{m - 1}{m} \le \frac{m - 1}{m^2} + (C - 1)$, and rearranging gives
+\[
+C \ge 1 + \frac{m - 1}{m} - \frac{m - 1}{m^2} = 2 - \frac{2}{m} + \frac{1}{m^2}.\qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Simultaneous Factor-Two Sharpness and Exact Minimax Constant]\label{the:2.6}
+
+For every integer $m \ge 2$, every generalized Orlicz function $\Phi$, and all $a, b > 0$:
+\begin{enumerate}
+\item If $a \|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_{Y_m} \le b \|x\|_\Phi^{\mathrm{Lux}}$ for all $x \in \mathbb{R}^{m^3}$, then $b / a \ge 2 - \frac{2}{m} + \frac{1}{m^2}$.
+\item If $a \|x\|_\Phi^{\mathrm{Orl}} \le \|x\|_{Y_m} \le b \|x\|_\Phi^{\mathrm{Orl}}$ for all $x \in \mathbb{R}^{m^3}$, then $b / a \ge 2 - \frac{2}{m} + \frac{1}{m^2}$.
+\end{enumerate}
+
+Consequently, both the Luxemburg and the Amemiya--Orlicz universal minimax renorming constants of the class of discrete ST-spaces equal $2$:
+\begin{equation}\label{eq:29}
+\begin{aligned}
+\inf\Bigl\{C \ge 1 : \forall (n, \nu) \in \mathrm{ST},\ \exists \Phi,\ \forall x \in \mathbb{R}^n,\ \|x\|_\Phi^{\mathrm{Lux}} \le \nu(x) \le C \|x\|_\Phi^{\mathrm{Lux}}\Bigr\} &= 2,\\
+\inf\Bigl\{C \ge 1 : \forall (n, \nu) \in \mathrm{ST},\ \exists \Phi,\ \forall x \in \mathbb{R}^n,\ \|x\|_\Phi^{\mathrm{Orl}} \le C \nu(x) \text{ and } \nu(x) \le \|x\|_\Phi^{\mathrm{Orl}}\Bigr\} &= 2.
+\end{aligned}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Put $N = m^3$, $C = b / a > 0$, and $v^{(k)} = \sum_{i=0}^{k-1} e_i \in \mathbb{R}^N$ for $1 \le k \le N$. Evaluating either hypothesis on $v^{(1)}$ (where $\|v^{(1)}\|_{Y_m} = 1 > 0$) gives $C \ge 1$. If $C \ge m$, then $C \ge 2 > 2 - 2 / m + 1 / m^2$ since $m \ge 2$ and $2 / m - 1 / m^2 = (2 m - 1) / m^2 > 0$; thus we assume $1 \le C < m$.
+
+\emph{Part 1 (Luxemburg lower bound).} Define $\Psi(u) = \Phi(a u)$, which is again a generalized Orlicz function with $\|x\|_\Psi^{\mathrm{Lux}} = a \|x\|_\Phi^{\mathrm{Lux}}$, so $\|x\|_\Psi^{\mathrm{Lux}} \le \|x\|_{Y_m} \le C \|x\|_\Psi^{\mathrm{Lux}}$ for all $x \in \mathbb{R}^N$. By \eqref{eq:26} and Lemma 2.2:
+\begin{itemize}
+\item Since $\|(1 / m) v^{(m^2)}\|_{Y_m} = m^{-1} \lambda_{Y_m}(m^2) = 1$, it follows that $\|(1 / m) v^{(m^2)}\|_\Psi^{\mathrm{Lux}} \le 1$, hence $m^2 \Psi(1 / m) \le 1$ and $\Psi(1 / m) \le 1 / m^2$.
+\item Since $\|v^{(1)}\|_{Y_m} = 1$, we have $\|v^{(1)}\|_\Psi^{\mathrm{Lux}} \le 1$, hence $\Psi(1) \le 1$.
+\item Since $\|(C / m) v^{(m)}\|_{Y_m} = (C / m) \lambda_{Y_m}(m) = C$, the upper bound $C \le C \|(C / m) v^{(m)}\|_\Psi^{\mathrm{Lux}}$ gives $\|(C / m) v^{(m)}\|_\Psi^{\mathrm{Lux}} \ge 1$. For every $r \in (0, 1)$, Lemma 2.2 therefore gives $m \Psi(C / (m r)) > 1$, and letting $r \uparrow 1$ by continuity of $\Psi$ at $C / m > 0$ yields $\Psi(C / m) \ge 1 / m$.
+\end{itemize}
+
+Applying Lemma 2.5 to the convex function $\psi(u) = m^{-1} \Psi(u)$ on $[0, 1]$ yields $C \ge 2 - 2 / m + 1 / m^2$.
+
+\emph{Part 2 (Amemiya--Orlicz lower bound).} Define $\Psi(u) = \Phi(b u)$, which satisfies $\Psi(0) = 0$, $\Psi(u) \ge 0$ for $u \ge 0$, and $\|x\|_\Psi^{\mathrm{Orl}} = b \|x\|_\Phi^{\mathrm{Orl}}$, so $\|x\|_\Psi^{\mathrm{Orl}} \le C \|x\|_{Y_m}$ and $\|x\|_{Y_m} \le \|x\|_\Psi^{\mathrm{Orl}}$ for all $x \in \mathbb{R}^N$. Introduce the one-sided Fenchel conjugate
+\begin{equation}\label{eq:30}
+\psi(v) = \sup_{u \ge 0} \bigl(u v - \Psi(u)\bigr).
+\end{equation}
+
+Whenever $1 \le k \le N$ and $v \ge 0$ satisfy $\|v \cdot v^{(k)}\|_{Y_m^*} \le 1$, every $u \ge 0$ obeys
+\[
+k u v = \langle u \cdot v^{(k)}, v \cdot v^{(k)} \rangle \le \|u \cdot v^{(k)}\|_{Y_m}
+\le \|u \cdot v^{(k)}\|_\Psi^{\mathrm{Orl}} \le 1 + k\,\Psi(u)
+\]
+
+(testing the Amemiya parameter $1$), and hence $u v - \Psi(u) \le 1 / k$. Using \eqref{eq:26}:
+\begin{itemize}
+\item At $k = m$ and $v = 1$, $\|v^{(m)}\|_{Y_m^*} = \lambda_{Y_m^*}(m) = 1$, so $u - \Psi(u) \le 1 / m$ for all $u \ge 0$. In particular, for every $v \in [0, 1]$ the set $\{u v - \Psi(u) : u \ge 0\}$ is nonempty and bounded above by $1 / m$, the function $\psi$ is convex on $[0, 1]$ as a pointwise supremum of affine functions, and $\psi(1) \le 1 / m$.
+\item At $k = m^3$ and $v = 1 / m$, $\|(1 / m) v^{(m^3)}\|_{Y_m^*} = m^{-1} \lambda_{Y_m^*}(m^3) = 1$, so $\psi(1 / m) \le 1 / m^3$.
+\item Fix any $C' \in (C, m)$ and put $y_0 = (C' / m) v^{(m^2)}$. By Proposition 2.1 and \eqref{eq:26}, $(\|\cdot\|_{Y_m})^*(y_0) = \|y_0\|_{Y_m^*} = (C' / m) \lambda_{Y_m^*}(m^2) = C' > C$, so there exists $x \in \mathbb{R}^N$ with $\|x\|_{Y_m} \le 1$ and $\langle x, y_0 \rangle > C$. Since $\|x\|_\Psi^{\mathrm{Orl}} \le C \|x\|_{Y_m} \le C < \langle x, y_0 \rangle$, there exists $t > 0$ such that $(1 + \sum_{i=0}^{N-1} \Psi(t |x_i|)) / t < \langle x, y_0 \rangle$. Multiplying by $t$ and dropping the nonnegative terms $\Psi(t |x_i|) \ge 0$ for $i \ge m^2$ (where $(y_0)_i = 0$) gives
+\begin{equation}\label{eq:31}
+1 < \sum_{i=0}^{m^2 - 1} \Bigl((t |x_i|)\,\frac{C'}{m} - \Psi(t |x_i|)\Bigr) \le m^2\,\psi\Bigl(\frac{C'}{m}\Bigr),
+\end{equation}
+so $\psi(C' / m) \ge 1 / m^2$.
+\end{itemize}
+
+Applying Lemma 2.5 to $\psi$ yields $C' \ge 2 - 2 / m + 1 / m^2$ for every $C' \in (C, m)$; letting $C' \downarrow C$ gives $C \ge 2 - 2 / m + 1 / m^2$.
+
+Finally, both minimax identities in \eqref{eq:29} follow directly: Theorem 2.4 shows that $C = 2$ lies in both admissible sets (choosing $\Phi = F_w$, since $\|x\|_{F_w}^{\mathrm{Lux}} \le \|x\|_w \le \|x\|_{F_w}^{\mathrm{Orl}} \le 2 \|x\|_{F_w}^{\mathrm{Lux}} \le 2 \|x\|_w$), while parts (1) and (2) force every admissible $C$ to satisfy $C \ge 2 - 2 / m + 1 / m^2$ for all $m \ge 2$, hence $C \ge 2$.
+\end{proof}
+
+\subsection{Discrete Greedy Converse and Infinite-Dimensional Gowers Sequence Spaces}
+
+For any nondegenerate Orlicz function $\Phi$, its inverse on $[0, \infty)$ is $\Phi^{-1}(y) = \inf\{u \ge 0 : y \le \Phi(u)\}$ (\leandecl{orliczInv}), which satisfies $\Phi(\Phi^{-1}(y)) = y$ and $\Phi^{-1}(y) \le u \iff y \le \Phi(u)$ for all $u, y \ge 0$. When $\Phi(1) = 1$, we have $\Phi^{-1}(1) = 1$, and convexity of $\Phi$ with $\Phi(0) = 0$ implies $\frac{j}{j+1} \Phi^{-1}(1 / j) \le \Phi^{-1}(1 / (j + 1)) \le \Phi^{-1}(1 / j)$ for every integer $j \ge 1$. Define the \emph{greedy ST-word} $w_{\Phi, k}$ (\leandecl{greedyOrliczWord}) on $\mathbb{R}^{k+1}$ recursively by $w_{\Phi, 0} = \mathrm{base}$ and, for $k \ge 0$,
+\begin{equation}\label{eq:32}
+w_{\Phi, k + 1} = \begin{cases}
+T(w_{\Phi, k}) & \text{if } \lambda_{w_{\Phi, k}}(k + 1)\,\Phi^{-1}\bigl((k + 2)^{-1}\bigr) \ge 1,\\
+S(w_{\Phi, k}) & \text{otherwise.}
+\end{cases}
+\end{equation}
+
+\begin{theorem}[Discrete Greedy Converse]\label{the:2.7}
+
+For every integer $k \ge 0$, every nondegenerate Orlicz function $\Phi$ with $\Phi(1) = 1$, and every $x \in \mathbb{R}^{k+1}$,
+\begin{equation}\label{eq:33}
+\frac{1}{2}\,\|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_{w_{\Phi, k}} \le 8\,\|x\|_\Phi^{\mathrm{Lux}}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Put $n = k + 1$, $w = w_{\Phi, k}$, $u_m = \Phi^{-1}(1 / m) > 0$, and $F = F_w$. We first check by induction on $k$ that
+\begin{equation}\label{eq:34}
+1 \le \lambda_w(m)\,u_m \le 2 \qquad (1 \le m \le n).
+\end{equation}
+
+For $k = 0$ ($m = 1$), $\lambda_w(1) u_1 = 1$. Given \eqref{eq:34} for $w_{\Phi, k}$ at $m = k + 1$: if $\lambda_{w_{\Phi, k}}(k + 1) u_{k+2} \ge 1$, the $T$-branch sets $\lambda(k + 2) = \lambda(k + 1)$, so $1 \le \lambda(k + 2) u_{k+2} \le \lambda(k + 1) u_{k+1} \le 2$; otherwise $\lambda_{w_{\Phi, k}}(k + 1) u_{k+2} < 1$, and the $S$-branch sets $\lambda(k + 2) = \frac{k+2}{k+1} \lambda(k + 1)$, giving $\lambda(k + 2) u_{k+2} < \frac{k+2}{k+1} \le 2$ and $\lambda(k + 2) u_{k+2} \ge \frac{k+2}{k+1} \lambda(k + 1) \cdot \frac{k+1}{k+2} u_{k+1} = \lambda(k + 1) u_{k+1} \ge 1$.
+
+\emph{Lower bound.} When $x = 0$ the bound is immediate; by homogeneity take $\|x\|_F^{\mathrm{Lux}} = 1$, so $\sum_{i=0}^{n-1} F(|x_i|) \le 1$, and \eqref{eq:18} at $m = 1$ gives $|x_i| - 1 + n^{-1} \le F(|x_i|) \le 1$, whence $|x_i| / 2 \le 1 = u_1$ for all $i$. We show $\Phi(|x_i| / 2) \le F(|x_i|)$ for every $i$. Put $u = |x_i| \in [0, 2]$. If $u / 2 \le u_n$, convexity of $\Phi$ on $[0, u_n]$ with $\Phi(0) = 0$ and \eqref{eq:34} yield $\Phi(u / 2) \le \frac{u}{2 u_n} \Phi(u_n) = \frac{u}{2 n u_n} \le \frac{\lambda_w(n)}{2 n} u \le \frac{\lambda_w(n)}{n} u \le F(u)$ by \eqref{eq:18} at $m = n$. If $u / 2 > u_n$, then since $u / 2 \le 1 = u_1$ there exists a unique $m \in \{1, \dots, n - 1\}$ with $u_{m+1} < u / 2 \le u_m$; write $u / 2 = (1 - t) u_{m+1} + t u_m$ for some $t \in (0, 1]$, so convexity of $\Phi$ yields $\Phi(u / 2) \le \frac{1 - t}{m + 1} + \frac{t}{m} = \frac{m + t}{m(m + 1)}$. By the greedy step from $m$ to $m + 1$, either $\lambda_w(m + 1) = \lambda_w(m)$ or $\lambda_w(m + 1) = \frac{m + 1}{m} \lambda_w(m)$. In the first ($T$-step) case, \eqref{eq:34} gives $\lambda_w(m) u_{m+1} = \lambda_w(m + 1) u_{m+1} \ge 1$, so $\lambda_w(m) u > 2$ and \eqref{eq:18} at $m$ yields $F(u) \ge \frac{\lambda_w(m) u - 1}{m} > \frac{1}{m} \ge \frac{m + t}{m(m + 1)} \ge \Phi(u / 2)$. In the second ($S$-step) case, $u_{m+1} \ge \frac{m}{m + 1} u_m$ (by convexity of $\Phi$ on $[0, u_m]$) yields $u = 2\bigl((1 - t) u_{m+1} + t u_m\bigr) \ge \frac{2(m + t)}{m + 1} u_m$, hence $\lambda_w(m) u \ge \frac{2(m + t)}{m + 1}$ by \eqref{eq:34} at $m$, and \eqref{eq:18} at $m + 1$ with $\frac{\lambda_w(m + 1)}{m + 1} = \frac{\lambda_w(m)}{m}$ yields $F(u) \ge \frac{\lambda_w(m) u}{m} - \frac{1}{m + 1} \ge \frac{m + 2 t}{m(m + 1)} \ge \frac{m + t}{m(m + 1)} \ge \Phi(u / 2)$. Summing over $i$ gives $\sum_{i=0}^{n-1} \Phi(|x_i| / 2) \le 1$, hence $(1 / 2) \|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_F^{\mathrm{Lux}} \le \|x\|_w$ by Theorem 2.4.
+
+\emph{Upper bound.} By homogeneity assume $\|x\|_\Phi^{\mathrm{Lux}} = 1$, so $\sum_{i=0}^{n-1} \Phi(|x_i|) \le 1$ and $|x_i| \le 1 = u_1$ for all $i$. By \eqref{eq:6}, $F(t) \le \frac{\lambda_w(m)}{m} t$ whenever $0 \le t \le 1 / \lambda_w(m)$. If $|x_i| \le u_n$, then \eqref{eq:34} gives $|x_i| / 2 \le u_n / 2 \le 1 / \lambda_w(n)$ and $F(|x_i| / 2) \le \frac{\lambda_w(n)}{n} \frac{u_n}{2} \le \frac{1}{n}$. If $|x_i| > u_n$, pick $m \in \{1, \dots, n - 1\}$ with $u_{m+1} < |x_i| \le u_m$, so $\Phi(|x_i|) > (m + 1)^{-1}$, $|x_i| / 2 \le u_m / 2 \le 1 / \lambda_w(m)$, and $F(|x_i| / 2) \le \frac{\lambda_w(m)}{m} \frac{u_m}{2} \le \frac{1}{m} \le \frac{2}{m + 1} < 2 \Phi(|x_i|)$. Summing over all $i < n$ gives $\sum_{i=0}^{n-1} F(|x_i| / 2) \le n \cdot \frac{1}{n} + 2 \sum_{i=0}^{n-1} \Phi(|x_i|) \le 3$, and evaluating the Amemiya--Orlicz bound of Theorem 2.4 at parameter $k_0 = 1 / 2$ yields $\|x\|_w \le \|x\|_F^{\mathrm{Orl}} \le 2 \bigl(1 + \sum_{i=0}^{n-1} F(|x_i| / 2)\bigr) \le 8 = 8 \|x\|_\Phi^{\mathrm{Lux}}$.
+\end{proof}
+
+Finally, let $U : \mathbb{N} \to \{S, T\}$ be an arbitrary infinite sequence of ST-operations, with finite prefix words $w_k$ (\leandecl{prefixSTWord U k}) on $\mathbb{R}^{k+1}$ ($w_0 = \mathrm{base}$, $w_{k+1} = T(w_k)$ or $S(w_k)$ according to $U(k)$). Since padding a vector $x \in \mathbb{R}^{k+1}$ by $0$ preserves both $T$ and $S$, the truncated norms $k \mapsto \|(x_0, \dots, x_k)\|_{w_k}$ are nondecreasing for every sequence $x : \mathbb{N} \to \mathbb{R}$, defining the Gowers sequence space $\ell_U$ (\leandecl{MemSTSeqSpace U}) as the set of $x$ for which these truncated norms are bounded above, with norm $\|x\|_U = \sup_{k \ge 0} \|(x_0, \dots, x_k)\|_{w_k}$ (\leandecl{stSeqNorm}). Simultaneously, since $g_{k+1}(s) \le s$ for all $s \ge 0$, the functions $k \mapsto F_{w_k}(u)$ are nonincreasing and bounded below by $0$, converging pointwise to $F_U(u) = \inf_{k \ge 0} F_{w_k}(u)$ (\leandecl{seqGowersOrlicz}).
+
+\begin{theorem}[Infinite-Dimensional Gowers Sequence Spaces]\label{the:2.8}
+
+For every $U : \mathbb{N} \to \{S, T\}$, the function $F_U$ is a generalized Orlicz function with $F_{w_k}(u) \downarrow F_U(u)$ for every $u \in \mathbb{R}$; moreover, $F_U$ is a nondegenerate Orlicz function if and only if the sequence $k \mapsto \lambda_{w_k}(k + 1)$ is unbounded above. For every $x : \mathbb{N} \to \mathbb{R}$, membership $x \in \ell_U$ is equivalent to membership $x \in \ell_{F_U}$ (existence of $r > 0$ such that the partial sums of $F_U(|x_i| / r)$ are bounded by $1$), and every $x \in \ell_U$ satisfies
+\begin{equation}\label{eq:35}
+\|x\|_{F_U}^{\mathrm{Lux}} \le \|x\|_U \le \|x\|_{F_U}^{\mathrm{Orl}} \le 2\,\|x\|_{F_U}^{\mathrm{Lux}}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Pointwise limits of nonincreasing, $1$-Lipschitz, convex, nonnegative functions vanishing at $0$ preserve all four properties, and for $u = 2$ inequality \eqref{eq:18} at $m = 1$ gives $F_{w_k}(2) \ge 2 - 1 + (k + 1)^{-1} > 1$, so $F_U(2) \ge 1 > 0$ and $F_U$ is a generalized Orlicz function. If $\lambda_{w_k}(k + 1) \le B$ for all $k$, then for $0 < u \le 1 / B$ we have $F_{w_k}(u) = \frac{\lambda_{w_k}(k + 1)}{k + 1} u \le \frac{B u}{k + 1} \to 0$, so $F_U(u) = 0$ and $F_U$ is degenerate (corresponding to the $\ell_\infty$ regime where $U$ contains only finitely many $S$-steps). Conversely, if $\lambda_{w_k}(k + 1)$ is unbounded, then for every $u > 0$ there exists $m \ge 1$ with $\lambda_{w_{m-1}}(m) > 2 / u$; for all $k \ge m - 1$, $\lambda_{w_k}(m) = \lambda_{w_{m-1}}(m)$, so \eqref{eq:18} gives $F_{w_k}(u) \ge \frac{\lambda_{w_k}(m)}{m} u - \frac{1}{m} > \frac{1}{m} > 0$, whence $F_U(u) \ge \frac{\lambda_{w_{m-1}}(m) u - 1}{m} > 0$.
+
+If $x \in \ell_U$ and $r > \|x\|_U$ (with $r > 0$), then for every $N \ge 1$ and all $k \ge N - 1$ we have $\|(x_0, \dots, x_k) / r\|_{w_k} \le 1$, hence $\sum_{i=0}^{N-1} F_U(|x_i| / r) \le \sum_{i=0}^k F_{w_k}(|x_i| / r) \le 1$, giving $x \in \ell_{F_U}$ and $\|x\|_{F_U}^{\mathrm{Lux}} \le \|x\|_U$. Conversely, if $\sum_{i=0}^{N-1} F_U(|x_i| / r) \le 1$ for all $N$ (with $r > 0$), monotone convergence on the finite index set $\{0, \dots, k\}$ gives for any $k \ge 0$ and any $s > 0$: $\lim_{M \to \infty} \sum_{i=0}^k F_{w_M}(s |x_i|) = \sum_{i=0}^k F_U(s |x_i|)$, so padding $(x_0, \dots, x_k)$ with zeros to length $M + 1$ and applying Theorem 2.4 yields
+\begin{equation}\label{eq:36}
+\|(x_0, \dots, x_k)\|_{w_k} = \|(x_0, \dots, x_k, 0, \dots, 0)\|_{w_M}
+\le \frac{1 + \sum_{i=0}^k F_{w_M}(s |x_i|)}{s}
+\xrightarrow[M \to \infty]{} \frac{1 + \sum_{i=0}^k F_U(s |x_i|)}{s}.
+\end{equation}
+
+Taking the supremum over $k \ge 0$ and then the infimum over $s > 0$ establishes both $x \in \ell_U$ (at $s = 1 / r$, bounded by $2 r$) and $\|x\|_U \le \|x\|_{F_U}^{\mathrm{Orl}}$. The inequality $\|x\|_{F_U}^{\mathrm{Orl}} \le 2 \|x\|_{F_U}^{\mathrm{Lux}}$ holds as in Lemma 2.2.
+\end{proof}
+
+\section{Continuous Function ST-Spaces, Limit Spaces, and Bijective Converse}
+
+\subsection{Continuous Function ST-Spaces and Gowers Growth Comparison}
+
+Following \cite{Gowers1999} (Section 4, p.~94), for $t > 0$ we work on the vector space of step functions on $[0, t)$ (\leandecl{IsStepFuncOn t f}), i.e., functions $f : \mathbb{R} \to \mathbb{R}$ vanishing outside $[0, t)$ that are constant on each half-open subinterval $[p_i, p_{i+1})$ of a finite partition $0 = p_0 < p_1 < \dots < p_m = t$. For $s \ge 0$, the nonincreasing rearrangement $f^*(s)$ (\leandecl{funcRearr}) is defined as the infimum of $\tau \ge 0$ whose superlevel set $\{x : |f(x)| > \tau\}$ has Lebesgue measure at most $s$; it is right-continuous, nonincreasing, vanishes on $[t, \infty)$, coincides on $[0, t)$ with a step function, preserves $\int_0^t \Phi(f^*(s))\,ds = \int_0^t \Phi(|f(x)|)\,dx$ for every $\Phi : \mathbb{R} \to \mathbb{R}$, and satisfies the Hardy--Littlewood inequality $\int_0^t f(x) g(x)\,dx \le \int_0^t f^*(s) g^*(s)\,ds$ with attainment by a step function $h$ having $h^* = f^*$.
+
+Given a norm $\nu$ on step functions on $[0, t)$ and scaling parameters $\alpha, \beta > 1$, the continuous operators $T_\beta$ (\leandecl{funcOpT}, passing from horizon $t$ to $\beta t$) and $S_\alpha$ (\leandecl{funcOpS}, passing from horizon $t$ to $\alpha t$; \cite{Gowers1999}, Lemma 6, p.~94) act by
+\begin{equation}\label{eq:37}
+(T_\beta \nu)(f) = \nu\bigl(f^* \cdot \mathbf{1}_{[0, t)}\bigr), \qquad
+(S_\alpha \nu)(f) = \nu\bigl(\max(f^*, \gamma_{t, \alpha}(f)) \cdot \mathbf{1}_{[0, t)}\bigr),
+\end{equation}
+
+where $\gamma_{t, \alpha}(f)$ is the infimum of all $\gamma \ge 0$ satisfying $\int_0^{\alpha t} |f(x)|\,dx \le \int_0^t \max(f^*(s), \gamma)\,ds$, which obeys $\int_0^t \max(f^*(s), \gamma_{t, \alpha}(f))\,ds = \int_0^{\alpha t} |f(x)|\,dx$. A valid specification $\mathrm{sp} = (u, c, \mathrm{ops})$ (given by \leandecl{FuncSTSpec}) consists of an initial horizon $u > 0$, initial scale $c > 0$ (starting from the base norm $c \int_0^u |f(x)|\,dx$ on $[0, u)$), and a finite list \leandecl{ops} of steps $T_\beta$ ($\beta > 1$) and $S_\alpha$ ($\alpha > 1$), producing horizon $t = u \prod_j r_j$ (\leandecl{funcHorizon}), norm $\|\cdot\|_{\mathrm{sp}}$ (\leandecl{funcSTNorm}), fundamental growth function $\lambda_{\mathrm{sp}}$ (\leandecl{funcSTGrowth}, starting at $\lambda(s) = c s$ on $[0, u]$, remaining constant across $(t', \beta t']$ under $T_\beta$, and extending linearly with slope $\lambda(t') / t'$ across $(t', \alpha t']$ under $S_\alpha$), and canonical continuous Gowers--Orlicz function $F_{\mathrm{sp}}$ (\leandecl{funcGowersOrlicz}), starting at $F(w) = c |w|$ and applying at each $T_\beta$ step from horizon $t'$ to $\beta t'$ the continuous contraction (\leandecl{contGowersStep})
+\begin{equation}\label{eq:38}
+G_{t', \beta}(s) = \max\biggl(\frac{s}{\beta},\; s - \frac{1}{t'}\Bigl(1 - \frac{1}{\beta}\Bigr)\biggr).
+\end{equation}
+
+Notice that $G_{k, (k+1)/k} = g_k$ identically. Accordingly, mapping a discrete word $w$ on $\mathbb{R}^n$ to \leandecl{wordToFuncSpec w} (with $u = 1$, $c = 1$, and factors $(k + 1) / k$) and embedding $x \in \mathbb{R}^n$ as the unit-interval step function $I_n(x) = \sum_{i=0}^{n-1} x_i \mathbf{1}_{[i, i+1)}$ (\leandecl{embedStepVec}) embeds the discrete calculus isometrically into the continuous one.
+
+\begin{theorem}[Continuous Function ST-Spaces and Gowers Growth Comparison]\label{the:3.1}
+\leavevmode
+\begin{enumerate}
+\item For every valid specification $\mathrm{sp}$ of horizon $t$, the function $F_{\mathrm{sp}}$ is a nondegenerate Orlicz function, $\|\mathbf{1}_{[0, s)}\|_{\mathrm{sp}} = \lambda_{\mathrm{sp}}(s)$ for all $0 < s \le t$, and every step function $f$ on $[0, t)$ satisfies
+\begin{equation}\label{eq:39}
+\|f\|_{t, F_{\mathrm{sp}}}^{\mathrm{Lux}} \le \|f\|_{\mathrm{sp}} \le \|f\|_{t, F_{\mathrm{sp}}}^{\mathrm{Orl}} \le 2\,\|f\|_{t, F_{\mathrm{sp}}}^{\mathrm{Lux}}.
+\end{equation}
+Moreover, for every discrete ST-word $w$ on $\mathbb{R}^n$, $\mathrm{sp}(w)$ is valid of horizon $n$, satisfies $F_{\mathrm{sp}(w)} = F_w$, and obeys $\|I_n(x)\|_{\mathrm{sp}(w)} = \|x\|_w$ for all $x \in \mathbb{R}^n$.
+\item (Cf. \cite{Gowers1999}, Corollary 11, p.~99.) Let $\mathrm{sp}_1, \mathrm{sp}_2$ be valid specifications of common horizon $t$, let $a > 0$, and let $f$ be a step function on $[0, t)$ such that $f^*(s) = f^*(0)$ for all $0 \le s < u_0 = \max(u_1, u_2)$. If $\lambda_{\mathrm{sp}_1}(s) \le a \lambda_{\mathrm{sp}_2}(s)$ for all $s \in [u_0, t]$, then $\|f\|_{\mathrm{sp}_1} \le a \|f\|_{\mathrm{sp}_2}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part (1) mirrors the discrete proof in continuous variables. The continuous two-variable potential $\Psi_{t'}(x, y) = x + y - (t')^{-1} + (t')^{-1} (1 - t' x)_+ (1 - t' y)_+$ satisfies $\Psi_{t'}(x, y) \le \Psi_{\beta t'}(G_{t', \beta}(x), y)$ for all $x, y \ge 0$, $t' > 0$, and $\beta > 1$ by the exact same three-subcase verification as in \eqref{eq:20} (replacing $k$ by $t'$ and $k + 1$ by $\beta t'$). Starting from the formal dual base $c^{-1} f^*(0)$ on $[0, u)$ (whose dual Gowers--Orlicz seed is $z / (c u)$ for $0 \le z \le c$, since $\Psi_u(c w, z / (c u)) = w z$ for $0 \le w \le (c u)^{-1}$ and $0 \le z \le c$, extended with slope $c$ for $w > (c u)^{-1}$), induction over \leandecl{ops} proves both the dual identity $(\|\cdot\|_{\mathrm{sp}})^* = \|\cdot\|_{\mathrm{sp}^*}$, the modular bound $\|f\|_{\mathrm{sp}} \le 1 \implies \int_0^t F_{\mathrm{sp}}(|f(x)|)\,dx \le 1$ (for $T_\beta$, $a_0 = F_{\mathrm{sp}'}(f^*(t')) \le 1 / t'$ gives $\int_{t'}^{\beta t'} G_{t', \beta}(F_{\mathrm{sp}'}(f^*(s)))\,ds \le (\beta - 1) t' (a_0 / \beta)$ and $G_{t', \beta}(y) \le y - (1 - \beta^{-1}) a_0$ for $y \ge a_0$), and $w z \le F_{\mathrm{sp}}(w) + F_{\mathrm{sp}^*}(z)$ for $w \ge 0$ and $0 \le z \le c$, establishing \eqref{eq:39}. For unit-interval step functions $I_n(x)$, both $T_{(k+1)/k}$ and $S_{(k+1)/k}$ commute identically with $I_k$, giving $\|I_n(x)\|_{\mathrm{sp}(w)} = \|x\|_w$.
+
+For part (2), note first that splitting a single step $T_{\beta_1 \beta_2} = T_{\beta_2} \circ T_{\beta_1}$ or $S_{\alpha_1 \alpha_2} = S_{\alpha_2} \circ S_{\alpha_1}$ preserves both $\|\cdot\|_{\mathrm{sp}}$ and $\lambda_{\mathrm{sp}}$ (for $S$, iterated water-filling depends solely on total $\ell_1$ conservation on $[0, t')$), and restricting a base $c_i L_1^{u_i}$ to step functions constant on $[0, u_0)$ allows extending each specification to start at the common base horizon $u_0$ (with initial scale $\lambda_{\mathrm{sp}_i}(u_0) / u_0$) and refining all transition horizons into a single common partition $u_0 = t_0 < t_1 < \dots < t_M = t$, on each subinterval $[t_{j-1}, t_j]$ (of ratio $r_j = t_j / t_{j-1} > 1$) each specification applying either $S_{r_j}$ or $T_{r_j}$. By positive homogeneity we may assume $a = 1$, and induct on $M$. For $M = 0$, $f$ is constant on $[0, u_0)$ and $\|f\|_1 = \lambda_1(u_0) f^*(0) \le \lambda_2(u_0) f^*(0) = \|f\|_2$. Passing from $M - 1$ to $M$ on $[t_{M-1}, t_M]$ with ratio $r = t_M / t_{M-1}$:
+\begin{itemize}
+\item If both specifications apply $T_r$ (or both apply $S_r$), the reduced function on $[0, t_{M-1})$ stays constant on $[0, u_0)$ and the inductive hypothesis applies directly.
+\item If $\mathrm{sp}_1$ applies $T_r$ and $\mathrm{sp}_2$ applies $S_r$, then on $[0, t_{M-1})$ one has $f^*(s) \le \max(f^*(s), \gamma_{t_{M-1}, r}(f))$ pointwise, so unconditionality and the inductive hypothesis yield $\|f\|_1 \le \|f\|_2$.
+\item If $\mathrm{sp}_1$ applies $S_r$ and $\mathrm{sp}_2$ applies $T_r$, we apply Gowers's commutation inequality (\cite{Gowers1999}, Lemma 7, p.~95): for every unconditional norm $\nu$ on $[0, t')$ and all $\alpha, \beta > 1$, $(S_\alpha T_\beta \nu)(f) \le (T_\beta S_\alpha \nu)(f)$ (water-filling $[0, \alpha \beta t')$ to $[0, \beta t')$ and truncating to $[0, t')$ is pointwise dominated by water-filling the prefix $[0, \alpha t')$ to $[0, t')$: when the outer water-filling level $\gamma$ is at most $f^*(t')$ the left-hand function coincides with $f^*$ on $[0, t')$, and when $\gamma > f^*(t')$ averaging over $[t', \alpha \beta t')$ includes $[\alpha t', \alpha \beta t')$ whose values lie below the prefix average, so the inner water-filling level on $[0, t')$ is at least $\gamma$). Commuting the trailing $S_r$ of $\mathrm{sp}_1$ inward past adjacent $T$-steps replaces $\lambda_1$ by a pointwise larger ST-growth function that remains at most $\lambda_2$ on $[u_0, t_M]$ (since $\lambda_2$ is constant across $T_r$ and nondecreasing while $\lambda_1(s) / s$ is nonincreasing, so at the rightmost preceding $T$-block we preserve $\widetilde{\lambda}_1 \le \lambda_2$ after splitting step ratios as needed), until either $S_r$ is absorbed into the base $c_1 L_1^{u_0}$ as $(r c_1) L_1^{u_0}$ (with $r \lambda_1(u_0) \le \lambda_2(u_0)$) or the trailing operator of $\mathrm{sp}_1$ becomes $T_r$, reducing the induction step to the previous case.
+\end{itemize}
+\end{proof}
+
+\subsection{Gowers Limit Spaces, Legendre--Fenchel Conjugacy, and Smooth Converse}
+
+Let $t > 0$. A function $\lambda : \mathbb{R} \to \mathbb{R}$ is a \emph{growth function on $(0, t]$} (\leandecl{IsGrowthFunction t lam}; cf. \cite{Gowers1999}, Section 5, p.~101, without any concavity hypothesis) if $t > 0$, $\lambda$ is continuous on $(0, t]$, $\lambda(s) > 0$ for all $s \in (0, t]$, $\lambda$ is nondecreasing on $(0, t]$, and $s \mapsto \lambda(s) / s$ is nonincreasing on $(0, t]$ (equivalently, the dual growth function $\lambda^*(s) = s / \lambda(s)$, \leandecl{dualGrowth}, is also a growth function on $(0, t]$). The \emph{Gowers limit norm} (\leandecl{limitGowersNorm}) of a step function $f$ on $[0, t)$ is defined intrinsically as
+\begin{equation}\label{eq:40}
+\|f\|_{t, \lambda} = \inf\Bigl\{\|f\|_{\mathrm{sp}} : \mathrm{sp} \text{ valid of horizon } t,\ \lambda(s) \le \lambda_{\mathrm{sp}}(s)\ \forall s \in [\mathrm{sp}.u, t]\Bigr\}.
+\end{equation}
+
+For a step function $f$ constant on $[0, \delta)$ ($\delta \in (0, t]$), choosing a log-uniform mesh $s_j = \delta (t / \delta)^{j / N}$ ($0 \le j \le N$) constructs canonical upper and lower continuous ST-specifications $\mathrm{sp}_N^{\pm}$ with base horizon $\delta$ whose growth functions approximate $\lambda$ uniformly on $[\delta, t]$ within multiplicative ratio $(t / \delta)^{1 / N} \to 1$: on each subinterval $[s_j, s_{j+1}]$ of ratio $r = (t / \delta)^{1 / N}$, a single factored transition $T_{r / \alpha_j} \circ S_{\alpha_j}$ with $\alpha_j = \lambda(s_{j+1}) / \lambda(s_j) \in [1, r]$ hits $\lambda(s_j)$ and $\lambda(s_{j+1})$ \emph{exactly} at every mesh node. By Theorem 3.1(2), the norms $\|f\|_{\mathrm{sp}_N^+}$ converge as $N \to \infty$ (independently of how small $\delta$ is taken below the first jump of $f^*$) to $\|f\|_{t, \lambda}$.
+
+Define $s_{t, \lambda}(w)$ (\leandecl{growthCross}) and the continuous Orlicz modular $F_{t, \lambda}(u)$ (\leandecl{growthOrlicz}) by \eqref{eq:10}. On $(0, \infty)$, a \emph{half-line growth function} (predicate \leandecl{IsHalfLineGrowth}) is a continuous positive nondecreasing map $\lambda$ on $(0, \infty)$ with $s \mapsto \lambda(s) / s$ nonincreasing, $\lim_{s \to 0^+} \lambda(s) = 0$, and $\lim_{s \to \infty} \lambda(s) = \infty$; we call $\lambda$ \emph{bi-regular} (predicate \leandecl{IsBiHalfLineGrowth}) if both $\lambda$ and $\lambda^*$ are half-line growth functions. Its crossing map is $s_\lambda(w) = \inf\{s > 0 : \lambda(s)^{-1} \le w\}$ (\leandecl{halfLineCross}), its associated Orlicz function is $F_\lambda(u) = \int_0^{|u|} (w s_\lambda(w))^{-1}\,dw$ (defined by \leandecl{halfLineGrowthOrlicz}), and for every compactly supported step function $f$ on $[0, \infty)$ (\leandecl{IsCompactStepFunc}) we set $\|f\|_\lambda = \inf_{t > 0 : \mathrm{supp}(f) \subseteq [0, t)} \|f\|_{t, \lambda}$ (\leandecl{halfLineGowersNorm}).
+
+\begin{theorem}[Gowers Limit Spaces on $(0, t{]}$ and $(0, \infty)$, Fenchel Conjugacy, and Converse]\label{the:3.2}
+
+All assertions of Theorem 1.2 hold, including fundamental evaluation, subadditivity, isometric duality $(\|\cdot\|_{t, \lambda})^* = \|\cdot\|_{t, \lambda^*}$, the sharp factor-$2$ Luxemburg--Gowers--Amemiya sandwich for $L_\lambda^t$ (when $\lambda(0^+) = 0$) and $L_\lambda(0, \infty)$, the $L_\infty[0, t)$ equivalence when $\lambda(0^+) > 0$, exact Legendre--Fenchel conjugacy $(F_\lambda)^* = F_{\lambda^*}$ for bi-regular $\lambda$, the power law $F_{s^{1/p}}(u) = |u|^p / p$ for $p > 1$, and the exact bijective converse $F_{\lambda_\phi} = \Phi$, $F_{\lambda_\phi^*} = \Phi^*$ for every smooth Young $N$-function $\Phi(u) = \int_0^{|u|} \phi(w)\,dw$.
+\end{theorem}
+
+\begin{proof}
+Step 1 (Mesh convergence on $(0, t]$). Let $f, g$ be step functions on $[0, t)$, and choose $\delta \in (0, t]$ so small that $f^*$, $g^*$, and $(f + g)^*$ are constant on $[0, \delta)$. For each $N \ge 1$, the nodal specification $\mathrm{sp}_N$ on $s_j = \delta (t / \delta)^{j / N}$ has $\lambda_{\mathrm{sp}_N}(s_j) = \lambda(s_j)$, so $r_N^{-1} \lambda(s) \le \lambda_{\mathrm{sp}_N}(s) \le r_N \lambda(s)$ on $[\delta, t]$ with $r_N = (t / \delta)^{1 / N} \downarrow 1$. Rescaling the base scale by $r_N$ produces an admissible specification $\mathrm{sp}_N^+$ with $\lambda \le \lambda_{\mathrm{sp}_N^+} \le r_N^2 \lambda$ on $[\delta, t]$. By Theorem 3.1(2), for any admissible $\mathrm{sp}$ with $\mathrm{sp}.u \le \delta$, $\|f\|_{\mathrm{sp}_N^+} \le r_N^2 \|f\|_{\mathrm{sp}}$, and refining $\delta$ shows $\|f\|_{t, \lambda} = \lim_{N \to \infty} \|f\|_{\mathrm{sp}_N^+}$. Subadditivity, $\|\mathbf{1}_{[0, s)}\|_{t, \lambda} = \lambda(s)$, and isometric duality $(\|\cdot\|_{t, \lambda})^* = \|\cdot\|_{t, \lambda^*}$ pass immediately to the limit from the corresponding properties of $\mathrm{sp}_N$ (since the dual nodal specification approximates $\lambda^*(s) = s / \lambda(s)$ to within the same ratio $r_N$).
+
+Step 2 (Continuous Orlicz limit and $L_\infty$ dichotomy). Observe that the differential identity underlying $F_{\mathrm{sp}_N}$ matches \eqref{eq:10}: for a valid specification $\mathrm{sp}$ of horizon $t$, differentiating $G_{t', \beta}$ as in \eqref{eq:6} gives $F_{\mathrm{sp}}'(w) = \lambda_{\mathrm{sp}}(s) / s$ on the interval where $\lambda_{\mathrm{sp}}(s)^{-1} = w$, and when $\lambda_{\mathrm{sp}}(s) = w^{-1}$ we have $\lambda_{\mathrm{sp}}(s) / s = (w s)^{-1}$. Explicitly, for any $u > \lambda(t)^{-1}$ and any $w \in (\lambda(t)^{-1}, u]$, when $\lambda(0^+) = 0$ we have $s_{t, \lambda}(w) \in (0, t]$ and $\lambda(s_{t, \lambda}(w)) = w^{-1}$ by continuity of $\lambda$, while $w \mapsto (w s_{t, \lambda}(w))^{-1} = \lambda(s_{t, \lambda}(w)) / s_{t, \lambda}(w)$ is nondecreasing (since $w \mapsto s_{t, \lambda}(w)$ is nonincreasing and $s \mapsto \lambda(s) / s$ is nonincreasing). This implies that $F_{t, \lambda}$ is continuous, convex, strictly positive on $(0, \infty)$, and equals the uniform limit on compact sets of $F_{\mathrm{sp}_N}$ as $\delta \downarrow 0$ and $N \to \infty$ (with the extra additive tail $t^{-1} - (\lambda(t) / t) \cdot \lambda(t)^{-1} = 0$ matching continuously at $u = \lambda(t)^{-1}$, where $F_{t, \lambda}(\lambda(t)^{-1}) = t^{-1}$). Passing \eqref{eq:39} to the limit yields $\|f\|_{t, F_{t, \lambda}}^{\mathrm{Lux}} \le \|f\|_{t, \lambda} \le \|f\|_{t, F_{t, \lambda}}^{\mathrm{Orl}} \le 2 \|f\|_{t, F_{t, \lambda}}^{\mathrm{Lux}}$. Conversely, if $\lambda(0^+) \ne 0$, monotonicity of $\lambda > 0$ gives $c_0 = \inf_{s \in (0, t]} \lambda(s) > 0$, so $c_0 \mathbf{1}_{(0, t]} \le \lambda \le \lambda(t) \mathbf{1}_{(0, t]}$; comparing against the pure-$T$ specifications with constant growth $c_0$ and $\lambda(t)$ gives $c_0 f^*(0) \le \|f\|_{t, \lambda} \le \lambda(t) f^*(0)$.
+
+Step 3 (Half-line spaces and exact Legendre--Fenchel conjugacy). For a half-line growth function $\lambda$, as $t \to \infty$ we have $\lambda(t)^{-1} \to 0$, $t^{-1} \to 0$, and $F_{t, \lambda}(u) \downarrow F_\lambda(u) = \int_0^{|u|} \psi_\lambda(w)\,dw$, where $\psi_\lambda(w) = (w s_\lambda(w))^{-1}$ is nondecreasing and positive on $(0, \infty)$: for $0 < t_1 < t_2$, we have $s_{t_1, \lambda}(w) = s_{t_2, \lambda}(w)$ for $w > \lambda(t_1)^{-1}$ and $\psi_\lambda(w) \le \lambda(t_1) / t_1$ for $0 < w \le \lambda(t_1)^{-1}$, so $0 \le F_{t_2, \lambda}(u) \le F_{t_1, \lambda}(u)$, ensuring integrability of $\psi_\lambda$ on $(0, |u|]$ and monotone convergence to $F_\lambda(u)$. The factor-$2$ sandwich for $L_\lambda(0, \infty)$ follows immediately from monotone convergence as $t \to \infty$.
+
+For $p > 1$ and $\lambda_p(s) = s^{1/p}$ ($s > 0$), $\lambda_p$ is a half-line growth function with crossing point $s_{\lambda_p}(w) = w^{-p}$ for $w > 0$, so $(w s_{\lambda_p}(w))^{-1} = w^{p - 1}$ and $F_{\lambda_p}(u) = \int_0^{|u|} w^{p - 1}\,dw = |u|^p / p$.
+
+Now let $\lambda$ be bi-regular, with dual $\mu(s) = s / \lambda(s)$ also a half-line growth function, and set $\psi_\lambda(w) = (w s_\lambda(w))^{-1}$ and $\psi_\mu(z) = (z s_\mu(z))^{-1}$ for $w, z > 0$. The monotone functions $\psi_\lambda$ and $\psi_\mu$ are generalized mutual inverses: for any $w, z > 0$, put $s_0 = s_\lambda(w) > 0$, so $\lambda(s_0) = w^{-1}$ and $\psi_\lambda(w) = \lambda(s_0) / s_0 = \mu(s_0)^{-1}$. If $z < \psi_\lambda(w) = \mu(s_0)^{-1}$, then $s_1 = s_\mu(z)$ satisfies $s_1 > s_0$ and $\mu(s_1) = z^{-1}$, whence $\psi_\mu(z) = (z s_1)^{-1} = \mu(s_1) / s_1 = \lambda(s_1)^{-1} \le \lambda(s_0)^{-1} = w$; by symmetry, if $z > \psi_\lambda(w)$ then $s_\mu(z) \le s_0$ and $\psi_\mu(z) \ge w$. Integrating over $(0, u) \times (0, v)$ ($u, v \ge 0$) yields Young's inequality $u v \le \int_0^u \psi_\lambda(w)\,dw + \int_0^v \psi_\mu(z)\,dz = F_\lambda(u) + F_\mu(v)$, with exact equality at $u = \psi_\mu(v)$ (for $v > 0$, and at $u = 0$ for $v = 0$). Using evenness of $F_\lambda$ and $F_\mu$, taking the supremum over $u \in \mathbb{R}$ establishes
+\begin{equation}\label{eq:41}
+(F_\lambda)^*(v) = \sup_{u \in \mathbb{R}} \bigl(u v - F_\lambda(u)\bigr) = F_\mu(v) = F_{\lambda^*}(v) \qquad (v \in \mathbb{R}).
+\end{equation}
+
+Step 4 (Smooth Young $N$-function converse). Let $\Phi(u) = \int_0^{|u|} \phi(w)\,dw$, where $\phi$ is continuous and strictly increasing on $[0, \infty)$ with $\phi(0) = 0$ and $\lim_{w \to \infty} \phi(w) = \infty$ (\leandecl{IsSmoothNFunction}). Then $w \mapsto w \phi(w)$ is continuous and strictly increasing on $[0, \infty)$ from $0$ to $\infty$, so each $s > 0$ determines a unique $u_s > 0$ with $u_s \phi(u_s) = s^{-1}$. Define $\lambda_\phi(s) = u_s^{-1}$ for $s > 0$ and $0$ for $s \le 0$ (\leandecl{orliczToGrowth}). As $s$ increases from $0$ to $\infty$, $u_s$ decreases strictly and continuously from $\infty$ to $0$, so both $\lambda_\phi(s) = u_s^{-1}$ and $\lambda_\phi^*(s) = s / \lambda_\phi(s) = s u_s = \phi(u_s)^{-1}$ increase strictly and continuously from $0$ to $\infty$; hence $\lambda_\phi$ is a bi-regular half-line growth function. For every $w > 0$, $\lambda_\phi(s)^{-1} = w$ holds uniquely at $s = (w \phi(w))^{-1}$, giving $s_{\lambda_\phi}(w) = (w \phi(w))^{-1}$ and
+\begin{equation}\label{eq:42}
+\frac{1}{w\,s_{\lambda_\phi}(w)} = \phi(w), \qquad
+F_{\lambda_\phi}(u) = \int_0^{|u|} \phi(w)\,dw = \Phi(u) \qquad (u \in \mathbb{R}).
+\end{equation}
+
+By \eqref{eq:41}, $F_{\lambda_\phi^*} = (F_{\lambda_\phi})^* = \Phi^*$, and the duality and factor-$2$ sandwich inequalities follow directly from Steps 1 and 3.
+\end{proof}
+
+\section{Polytope Complexity Dichotomy of Gowers ST-Balls}
+
+\subsection{Polar Facet Duality and One-Step Vertex Bound}
+
+For an ST-word $w$ on $\mathbb{R}^n$, write $B_w = \{x \in \mathbb{R}^n : \|x\|_w \le 1\}$ (\leandecl{stUnitBall}) and $\mathrm{ext}(B_w)$ (\leandecl{stVertices}) for its set of extreme points. A subset $F \subseteq B_w$ is a \emph{unit exposed face} (\leandecl{IsUnitExposedFace}) if $F \ne \emptyset$ and there exists $y \in \mathbb{R}^n$ with $\langle x, y \rangle \le 1$ for all $x \in B_w$ and $F = \{x \in B_w : \langle x, y \rangle = 1\}$, and $\mathcal{F}(B_w)$ (\leandecl{stFacets}) denotes the collection of inclusion-maximal unit exposed faces of $B_w$.
+
+\begin{proposition}[Polytopality, Polar Facet Bijection, and One-Step $S$-Bound]\label{pro:4.1}
+
+For every ST-word $w$ on $\mathbb{R}^n$, both $\mathrm{ext}(B_w)$ and $\mathcal{F}(B_w)$ are finite, $\mathrm{conv}(\mathrm{ext}(B_w)) = B_w$, $f(B_w) = v(B_{w^*})$, and $v(B_{S(w)}) \le (n + 1) v(B_w)$.
+\end{proposition}
+
+\begin{proof}
+We prove simultaneously by induction on $w$ that $B_w$ is the convex hull of a finite subset $V \subseteq B_w$, which implies $\mathrm{ext}(B_w) \subseteq V$ (finiteness of $\mathrm{ext}(B_w)$) and $\mathrm{conv}(\mathrm{ext}(B_w)) = B_w$ since $B_w$ is compact and convex. For $w = \mathrm{base}$, $B_w = [-1, 1] = \mathrm{conv}\{-1, 1\}$. If $B_w = \mathrm{conv}(V)$ with $V$ finite on $\mathbb{R}^n$, let $\iota_j : \mathbb{R}^n \hookrightarrow \mathbb{R}^{n+1}$ ($0 \le j \le n$) insert a zero in the $j$-th coordinate. Then $\iota_j(u) \in B_{S(w)}$ for all $u \in V$, and every $y \in \mathbb{R}^{n+1}$ obeys $\max_{j, u \in V} \langle \iota_j(u), y \rangle = \max_j \|(y_0, \dots, \widehat{y}_j, \dots, y_n)\|_{w^*} = \|y\|_{T(w^*)} = \|y\|_{(S(w))^*}$; hyperplane separation yields $B_{S(w)} = \mathrm{conv}\{\iota_j(u) : 0 \le j \le n,\, u \in V\}$. Taking $V = \mathrm{ext}(B_w)$ gives $\mathrm{ext}(B_{S(w)}) \subseteq \bigcup_{j=0}^n \iota_j(\mathrm{ext}(B_w))$ and $v(B_{S(w)}) \le (n + 1) v(B_w)$. For $T(w)$, applying the $S$-case to $w^*$ expresses the polar ball $B_{(T(w))^*} = B_{S(w^*)}$ as $\mathrm{conv}(Z)$ for a finite set $Z$, so $B_{T(w)} = \{x \in \mathbb{R}^{n+1} : \langle x, z \rangle \le 1\ \forall z \in Z\}$ is a compact finite intersection of closed half-spaces. The map sending $x \in \mathrm{ext}(B_{T(w)})$ to its active constraint set $A(x) = \{z \in Z : \langle x, z \rangle = 1\}$ is injective (if $A(x_1) = A(x_2)$ with $x_1 \ne x_2$, then for small $\varepsilon > 0$ both $x_1 \pm \varepsilon(x_1 - x_2)$ remain in $B_{T(w)}$, contradicting extremality of $x_1$), so $\mathrm{ext}(B_{T(w)})$ is finite and $\mathrm{conv}(\mathrm{ext}(B_{T(w)})) = B_{T(w)}$.
+
+For polar facet duality, write $V = \mathrm{ext}(B_w)$ and $W = \mathrm{ext}(B_{w^*})$, and assign to each $y \in B_{w^*}$ the set $F_y = \{x \in B_w : \langle x, y \rangle = 1\}$. Whenever $\|y\|_{w^*} = 1$, compactness of $B_w$ guarantees $F_y \ne \emptyset$, so $F_y$ is a unit exposed face; in particular this holds for all $y \in W$. If $y \in W$ and $F_y \subseteq F_z$ for some $z \in B_{w^*}$, write $z = \sum_{u \in W} \theta_u u$ as a convex combination ($\theta_u \ge 0$, $\sum_u \theta_u = 1$). Every $x \in F_y$ satisfies $1 = \langle x, z \rangle = \sum_{u \in W} \theta_u \langle x, u \rangle$ with $\langle x, u \rangle \le 1$, so $F_y \subseteq F_u$ whenever $\theta_u > 0$. Because $y \in \mathrm{ext}(B_{w^*})$ and $B_{w^*} = \{q \in \mathbb{R}^n : \langle x, q \rangle \le 1\ \forall x \in V\}$, the tight subset $F_y \cap V$ linearly spans $\mathbb{R}^n$ (any nonzero $h \in (F_y \cap V)^\perp$ would satisfy $y \pm \varepsilon h \in B_{w^*}$ for small $\varepsilon > 0$). Thus $\langle x, u \rangle = 1 = \langle x, y \rangle$ on $F_y \cap V$ forces $u = y$ for every $u$ with $\theta_u > 0$, yielding $z = y$. Hence $F_y \in \mathcal{F}(B_w)$ for all $y \in W$ and $y \mapsto F_y$ is injective on $W$. Conversely, given any $F = F_z \in \mathcal{F}(B_w)$ with $z \in B_{w^*}$ and $x_0 \in F_z$, writing $z = \sum_{u \in W} \theta_u u$ and picking $u \in W$ with $\theta_u > 0$ forces $F_z \subseteq F_u$, whence $F = F_u$ by maximality. Therefore $y \mapsto F_y$ is a bijection from $W$ onto $\mathcal{F}(B_w)$, and $f(B_w) = v(B_{w^*})$.
+\end{proof}
+
+\subsection{Geometric-Block Single-Exponential Upper Bound and Applications}
+
+Consider a finite list $bs = [(a_L, b_L), \dots, (a_1, b_1)]$ be a finite list of pairs of nonnegative integers with cumulative dimensions $n_0 = 1$, $m_j = n_{j-1} + a_j$, and $n_j = n_{j-1} + a_j + b_j$ (\leandecl{blockDim}), defining the block word $w(bs) = T^{b_L} S^{a_L} \dots T^{b_1} S^{a_1}(\mathbb{R})$ (\leandecl{blockSTWord}). We say that $bs$ is \emph{$\alpha$-geometric} (\leandecl{IsGeometricBlocks}) if $n_j \ge \alpha n_{j-1}$ for every $1 \le j \le L$. Recall the elementary binomial bound valid for all integers $d \ge 1$ and $K \ge 1$: since $\ln(1 + t) \le \sqrt{t}$ for all $t \ge 0$ (as its derivative $(2 \sqrt{t})^{-1} - (1 + t)^{-1} = (1 - \sqrt{t})^2 / (2 \sqrt{t}(1 + t))$ is nonnegative on $(0, \infty)$),
+\begin{equation}\label{eq:43}
+\ln\binom{d + K}{d} \le d \ln\Bigl(1 + \frac{K}{d}\Bigr) + K \ln\Bigl(1 + \frac{d}{K}\Bigr)
+\le d \sqrt{\frac{K}{d}} + K \sqrt{\frac{d}{K}} = 2 \sqrt{d K}.
+\end{equation}
+
+\begin{theorem}[Single-Exponential Complexity of $\alpha$-Geometric Block ST-Polytopes]\label{the:4.2}
+
+For every $\alpha > 1$ and every $\alpha$-geometric block list $bs$ of dimension $n = n_L$,
+\begin{equation}\label{eq:44}
+\max\bigl(v(B_{w(bs)}),\, f(B_{w(bs)})\bigr) \le \exp\biggl(\Bigl(3 + \frac{4}{\sqrt{\alpha} - 1}\Bigr) n\biggr).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Write $w_0 = \mathrm{base}$ and $w_j = T^{b_j} S^{a_j}(w_{j-1})$ on $\mathbb{R}^{n_j}$, with dual $w_j^* = S^{b_j} T^{a_j}(w_{j-1}^*)$. Denote by $\mathcal{O}(w)$ the finite set of nonincreasing nonnegative extreme points of $B_w$, whose signed-permutation orbits partition $\mathrm{ext}(B_w)$. Notice two structural properties of pure blocks:
+\begin{enumerate}
+\item \emph{Pure $S^a$ blocks ($k \to k + a$).} Iterating Proposition 4.1 shows that every $x \in \mathrm{ext}(B_{S^a(w)})$ is obtained from some $u \in \mathrm{ext}(B_w)$ by inserting $a$ zero coordinates. Consequently $\mathcal{O}(S^a(w)) \subseteq \{(u, 0^a) : u \in \mathcal{O}(w)\}$ and $v(B_{S^a(w)}) \le \binom{k + a}{k} v(B_w)$.
+\item \emph{Pure $T^b$ blocks ($m \to N = m + b$).} Let $x \in \mathrm{ext}(B_{T^b(w)})$ and put $\tau = x_{m-1}^* \ge 0$. No coordinate $i$ can satisfy $|x_i| < \tau$, for otherwise perturbing $x_i$ by $\pm \varepsilon$ with $|x_i| + \varepsilon < \tau$ would leave the top $m$ coordinate moduli $(x_0^*, \dots, x_{m-1}^*)$ and hence $\|x\|_{T^b(w)}$ unchanged, contradicting $x \in \mathrm{ext}(B_{T^b(w)})$. Thus $H = \{i < N : |x_i| > \tau\}$ has cardinality $q = |H| \le m - 1$, every coordinate outside $H$ equals $\pm \tau$, and the nonincreasing rearrangement of $x$ has the form $(z_0, \dots, z_{q-1}, \tau^{N - q})$, which is an extreme point of the chamber polytope
+\begin{equation}\label{eq:45}
+\Bigl\{z \in \mathbb{R}^m : z_0 \ge \dots \ge z_{m-1} \ge 0,\; \sum_{i=0}^{m-1} d_i z_i \le 1\ \forall d \in \mathcal{O}(w^*)\Bigr\}
+\end{equation}
+satisfying the tail equalities $z_q = \dots = z_{m-1} = \tau$. Furthermore, when $w = S^{a_j}(w_{j-1})$ ($m_j = n_{j-1} + a_j$), every dual functional $d \in \mathcal{O}(w^*) = \mathcal{O}(T^{a_j}(w_{j-1}^*))$ is constant on $\{n_{j-1}, \dots, m_j - 1\}$, so every $u \in \mathcal{O}(w_j)$ is constant across all indices $\{n_{j-1}, \dots, n_j - 1\}$ (averaging equal-coefficient coordinates leaves every constraint $\langle d, z \rangle \le 1$ invariant), while its active dual constraints and order equalities form a nondegenerate linear system of dimension at most $n_{j-1}$.
+\end{enumerate}
+
+Tracking the dual-constraint and block-plateau counts simultaneously across $j = 1, \dots, L$: a vector in $\mathrm{ext}(B_{w_L})$ or $\mathrm{ext}(B_{w_L^*})$ is uniquely specified by its coordinate signs in $\{\pm 1\}^{n_L}$ (factor $2^{n_L}$), its subset of plateau-distinguished coordinates at each transition $n_{j-1} \to n_j$ (factor at most $\prod_{j=1}^L \binom{n_j}{n_{j-1}}$, bounded via \eqref{eq:43} by $\exp(2 \sum_{j=1}^L \sqrt{n_{j-1} n_j})$), its within-block sign/support choice (total factor together with coordinate signs at most $e^{3 n_L}$), and its recursive active-constraint code of cumulative multiplicative size at most $\exp(2 \sum_{j=1}^L \sqrt{n_{j-1} n_j})$. Because $n_j \ge \alpha n_{j-1}$ implies $\sqrt{n_{j-1} n_j} \le \alpha^{-1/2} n_j$ and $n_j \le \alpha^{-(L - j)} n_L$, the geometric series telescopes cleanly:
+\begin{equation}\label{eq:46}
+\sum_{j=1}^L \sqrt{n_{j-1} n_j}
+\le n_L \sum_{r=1}^L \alpha^{-r / 2}
+\le \frac{\alpha^{-1/2}}{1 - \alpha^{-1/2}}\,n_L
+= \frac{n_L}{\sqrt{\alpha} - 1}.
+\end{equation}
+
+Multiplying the factors gives $\max(v(B_{w_L}), v(B_{w_L^*})) \le \exp\bigl((3 + 4 / (\sqrt{\alpha} - 1)) n_L\bigr)$, and Proposition 4.1 identifies $f(B_{w_L}) = v(B_{w_L^*})$.
+\end{proof}
+
+In the two primary geometric regimes of Theorem 4.2, the exponent $C(\alpha) = 3 + 4 / (\sqrt{\alpha} - 1)$ (\leandecl{blockExpConst}) evaluates to $C(4) = 3 + 4 / (2 - 1) = 7$ for quadrupling blocks ($n_j = 4^j$) and $C(2) = 3 + 4(\sqrt{2} + 1) < 13$ for doubling blocks ($n_j \ge 2 n_{j-1}$, since $\sqrt{2} < 3 / 2$).
+
+\begin{theorem}[Explicit Single-Exponential ST-Polytope Approximations of $\ell_2^{4^L}$, $\ell_p^n$, and $\ell_\Phi^n$]\label{the:4.3}
+\leavevmode
+\begin{enumerate}
+\item (Gowers's dyadic $\ell_2^{4^L}$ polytopes; cf. \cite{Gowers1999}, pp.~100--101.) For every $L \ge 0$, the word $G_L$ defined by \leandecl{gowersDyadicBlocks L} has dimension $n = 4^L$, alternation count $\mathrm{alt}(G_L) \le 2 L$, norm bounds $\|x\|_2 \le \|x\|_{G_L} \le \sqrt{2} \|x\|_2$ for all $x \in \mathbb{R}^{4^L}$, and $\max(v(B_{G_L}), f(B_{G_L})) \le e^{7 n}$.
+\item (All $\ell_p^n$ spaces.) For every $p \in [1, \infty)$ and $n \ge 1$, there exists an ST-word $w$ on $\mathbb{R}^n$ with $\mathrm{alt}(w) \le 2 \lceil \log_2 n \rceil$, $(1 / 4) \|x\|_p \le \|x\|_w \le 8 \|x\|_p$ for all $x \in \mathbb{R}^n$, and $\max(v(B_w), f(B_w)) \le e^{13 n}$.
+\item (All normalized Orlicz spaces $\ell_\Phi^n$.) For every nondegenerate Orlicz function $\Phi$ with $\Phi(1) = 1$ and every $n \ge 1$, there exists an ST-word $w$ on $\mathbb{R}^n$ with $\mathrm{alt}(w) \le 2 \lceil \log_2 n \rceil$, $(1 / 4) \|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_w \le 16 \|x\|_\Phi^{\mathrm{Lux}}$ for all $x \in \mathbb{R}^n$, and $\max(v(B_w), f(B_w)) \le e^{13 n}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) By recursion, $G_0 = \mathrm{base}$ ($n_0 = 1$) and $G_{L+1} = T^{2 d} S^d(G_L)$ with $d = 4^L$, so $n_{L+1} = d + d + 2 d = 4^{L+1}$, $\mathrm{alt}(G_L) \le 2 L$, and $G_L$ is $4$-geometric, yielding $\max(v(B_{G_L}), f(B_{G_L})) \le e^{7 n}$ by Theorem 4.2. We prove $\|x\|_2 \le \|x\|_{G_L}$ and $\|z\|_{S^d(G_L)} \le \sqrt{2} \|z\|_2$ ($d = 4^L$) by induction on $L$ (from which $\|x\|_{G_{L+1}} = \|(x_0^*, \dots, x_{2 d - 1}^*)\|_{S^d(G_L)} \le \sqrt{2} \|x\|_2$ is immediate). The base $L = 0$ gives $|x_0| = \|x\|_2$ and, on $\mathbb{R}^2$, $\|z\|_{S(\mathrm{base})} = |z_0| + |z_1| \le \sqrt{2} \|z\|_2$ by Cauchy--Schwarz. For the quadratic lower bound across $G_{L+1} = T^{2 d} S^d(G_L)$, let $y = x^* \in \mathbb{R}^{4 d}$, set $c = y_{2 d - 1} \ge 0$, and let $u \in \mathbb{R}^d$ be the water-filling of $(y_0, \dots, y_{2 d - 1})$ (if $y_d = 0$, then $u = (y_0, \dots, y_{d-1})$ and $\|u\|_2 = \|y\|_2$; otherwise the active tail $P = \{i < d : y_i \le \gamma\}$ has size $r \in \{1, \dots, d\}$). Writing $y_i = c + \delta_i$ ($\delta_i \ge 0$ for $i < 2 d$), $\Delta_A = \sum_{i \in P} \delta_i$, and $\Delta_B = \sum_{j=d}^{2 d - 1} \delta_j$, we have $r \gamma = (r + d) c + \Delta_A + \Delta_B$, $0 \le \delta_i \le \gamma - c = r^{-1}(d c + \Delta_A + \Delta_B)$ for $i \in P$, and $\delta_j \le r^{-1} \Delta_A$ for $d \le j < 2 d$, so $\sum_{i \in P} \delta_i^2 \le r^{-1}(d c + \Delta_A + \Delta_B) \Delta_A$ and $\sum_{j=d}^{2 d - 1} \delta_j^2 \le r^{-1} \Delta_A \Delta_B$. Since $\sum_{k=2 d}^{4 d - 1} y_k^2 \le 2 d c^2$ and $r \le d$, expanding gives
+\begin{equation}\label{eq:47}
+\sum_{i=0}^{d-1} u_i^2 - \sum_{k=0}^{4 d - 1} y_k^2
+\ge \Bigl(\frac{d^2}{r} - d\Bigr) c^2 + \frac{d}{r}\,c \Delta_A + \frac{2 d}{r}\,c \Delta_B + \frac{\Delta_B^2}{r} \ge 0,
+\end{equation}
+
+whence $\|x\|_2 \le \|u\|_2 \le \|u\|_{G_L} = \|x\|_{G_{L+1}}$. Passing to the dual operator $T^d S^{2 d'}$ ($d = 4 d'$) and applying the identical inequality \eqref{eq:47} establishes $\|(S^d(G_L))^*\| \ge 2^{-1/2} \|\cdot\|_2$, which by Euclidean duality is equivalent to $\|z\|_{S^d(G_L)} \le \sqrt{2} \|z\|_2$.
+
+(2) and (3) Fix any nondegenerate Orlicz function $\Phi$ with $\Phi(1) = 1$ and any $n \ge 1$ (if $n = 1$, $w = \mathrm{base}$ is exact). For $n \ge 2$, set $K = \lceil \log_2 n \rceil \ge 1$ and form the $2$-geometric dimension schedule $1 = n_0 < n_1 < \dots < n_M = n$ with $M \le K$ by setting $n_j = 2^j$ for $j \le K - 2$, adding $2^{K-1}$ when $n = 2^K$, and setting the top node equal to $n$ (so every ratio $n_j / n_{j-1}$ lies in $[2, 4)$). Across each block from $n_{j-1}$ to $n_j$, choosing the unique integer $a_j \in [0, n_j - n_{j-1}]$ that matches the target fundamental value $1 / \Phi^{-1}(1 / n_j)$ within a factor of $2$ and putting $b_j = n_j - n_{j-1} - a_j$ builds a $2$-geometric block word $w = w(bs)$ on $\mathbb{R}^n$ with at most $K$ blocks, hence $\mathrm{alt}(w) \le 2 K = 2 \lceil \log_2 n \rceil$ and $\max(v(B_w), f(B_w)) \le e^{C(2) n} \le e^{13 n}$ by Theorem 4.2, while maintaining $1 / 2 \le \lambda_w(m) \Phi^{-1}(1 / m) \le 4$ for all $1 \le m \le n$. Repeating the modular and Amemiya comparison of Theorem 2.7 with this doubled fundamental bracket yields $(1 / 4) \|x\|_\Phi^{\mathrm{Lux}} \le \|x\|_w \le 16 \|x\|_\Phi^{\mathrm{Lux}}$ for every normalized Orlicz function $\Phi$, and specializing to $\Phi_p(u) = |u|^p$ (where $\|\cdot\|_{\Phi_p}^{\mathrm{Lux}} = \|\cdot\|_p$ and $\Phi_p^{-1}(1 / m) = m^{-1/p}$) tightens the upper constant to $8$, yielding $(1 / 4) \|x\|_p \le \|x\|_w \le 8 \|x\|_p$.
+\end{proof}
+
+\subsection{Super-Exponential Lower Bound for Unit-Step Alternating ST-Polytopes}
+
+Consider the mutually dual unit-step alternating words $(ST)^m(\mathbb{R})$ (\leandecl{altSTWord}) and $(TS)^m(\mathbb{R})$ (\leandecl{altTSWord}) on $\mathbb{R}^{2m+1}$. By Proposition 4.1, $f(B_{(ST)^m}) = v(B_{(TS)^m})$ and $f(B_{(TS)^m}) = v(B_{(ST)^m})$.
+
+\begin{theorem}[Super-Exponential Vertex and Facet Counts of $(ST)^m(\mathbb{R})$ and $(TS)^m(\mathbb{R})$]\label{the:4.4}
+
+For every integer $m \ge 1$, both $X = (ST)^m(\mathbb{R})$ and $X = (TS)^m(\mathbb{R})$ satisfy
+\begin{equation}\label{eq:48}
+v(B_X) \ge \frac{2}{3}\,2^m\,(2 m + 1)!, \qquad
+f(B_X) \ge \frac{2}{3}\,2^m\,(2 m + 1)!, \qquad
+\min\bigl(v(B_X), f(B_X)\bigr) > (2 m + 1)!,
+\end{equation}
+
+while every $x \in \mathbb{R}^{2m+1}$ satisfies
+\begin{equation}\label{eq:49}
+\frac{1}{\sqrt{2}}\,\|x\|_2 \le \|x\|_{(ST)^m} \le \|x\|_2 \le \|x\|_{(TS)^m} \le \sqrt{2}\,\|x\|_2.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+First observe a general $T \circ S$ extreme-point lifting principle: let $w$ be any ST-word on $\mathbb{R}^{k+1}$ ($k \ge 0$), and suppose $z = (a_0, \dots, a_{k-1}, 2 h) \in \mathrm{ext}(B_w)$ is nonincreasing with $h > 0$. Then $z^+ = (a_0, \dots, a_{k-1}, h, h, h) \in \mathbb{R}^{k+3}$ belongs to $\mathrm{ext}(B_{T(S(w))})$. Indeed, dropping one trailing $h$ and water-filling $(a_0, \dots, a_{k-1}, h, h)$ to length $k + 1$ recovers $z$ (as $h + h = 2 h \le a_{k-1}$), so $\|z^+\|_{T(S(w))} = \|z\|_w = 1$. Now suppose $z^+ = \frac{1}{2}(p + q)$ with $p, q \in B_{T(S(w))}$. For each two-element subset $\{u, v\} \subset \{k, k + 1, k + 2\}$, define $p^{(u, v)} = (p_0, \dots, p_{k-1}, p_u + p_v) \in \mathbb{R}^{k+1}$ and $q^{(u, v)}$ analogously. For every dual vector $d \in B_{w^*}$, repeating the last coordinate produces $\widetilde{d} = (d_0, \dots, d_k, d_k) \in B_{T(w^*)}$ (since $\widetilde{d}^*$ drops its smallest coordinate of modulus at most $|d_k|$ and is bounded by $\|d\|_{w^*} \le 1$), whence $\langle p^{(u, v)}, d \rangle = \langle (p_0, \dots, p_{k-1}, p_u, p_v), \widetilde{d} \rangle \le \|(p_0, \dots, p_{k-1}, p_u, p_v)\|_{S(w)} \le \|p\|_{T(S(w))} \le 1$. By biduality, $p^{(u, v)}, q^{(u, v)} \in B_w$, while $\frac{1}{2}(p^{(u, v)} + q^{(u, v)}) = (a_0, \dots, a_{k-1}, 2 h) = z$. Extremality of $z$ yields $p^{(u, v)} = z$ for all three pairs $\{u, v\}$, forcing $p_i = a_i$ for $i < k$ and $p_k + p_{k+1} = p_k + p_{k+2} = p_{k+1} + p_{k+2} = 2 h$, so $p_k = p_{k+1} = p_{k+2} = h$ and $p = z^+$.
+
+Applying this lifting principle inductively from $(1) \in \mathrm{ext}(B_{\mathrm{base}})$ produces, for every $m \ge 1$, the strictly positive dyadic-staircase extreme point
+\begin{equation}\label{eq:50}
+z^{(m)} = \Bigl(\frac{1}{2}, \frac{1}{2},\; \frac{1}{4}, \frac{1}{4},\; \dots,\; \frac{1}{2^{m-1}}, \frac{1}{2^{m-1}},\; \frac{1}{2^m}, \frac{1}{2^m}, \frac{1}{2^m}\Bigr) \in \mathrm{ext}\bigl(B_{(TS)^m}\bigr).
+\end{equation}
+
+Because $z^{(m)}$ has $2 m + 1$ strictly positive coordinates arranged into $m - 1$ distinct pairs and one distinct triple, its signed-permutation orbit inside $\mathrm{ext}(B_{(TS)^m})$ has exact cardinality
+\begin{equation}\label{eq:51}
+\frac{(2 m + 1)!}{(2!)^{m - 1} \cdot 3!} \cdot 2^{2 m + 1}
+= \frac{2^{m + 2}}{6}\,(2 m + 1)!
+= \frac{2}{3}\,2^m\,(2 m + 1)!.
+\end{equation}
+
+For $(ST)^m(\mathbb{R})$, when $m = 1$ the point $(1, 1, 0)$ is an extreme point of $B_{S(T(\mathbb{R}))}$ whose signed-permutation orbit has size $12 > 8 = \frac{2}{3} \cdot 2^1 \cdot 3!$. For every $m \ge 2$, write $(ST)^m = S\bigl((TS)^{m-1}(T(\mathbb{R}))\bigr)$: applying the same $T \circ S$ lifting principle $m - 1$ times to $(1, 1) \in \mathrm{ext}(B_{T(\mathbb{R})})$ yields the strictly positive point $\widetilde{w}^{(m)} = (1, 2^{-1}, 2^{-1}, \dots, 2^{-(m-2)}, 2^{-(m-2)}, 2^{-(m-1)}, 2^{-(m-1)}, 2^{-(m-1)}) \in \mathrm{ext}(B_{(TS)^{m-1}(T(\mathbb{R}))})$ in $\mathbb{R}^{2m}$, and appending a single zero produces $w^{(m)} = (\widetilde{w}^{(m)}, 0) \in \mathrm{ext}(B_{(ST)^m})$ (if $w^{(m)} = \frac{1}{2}(p + q)$ with $p, q \in B_{(ST)^m}$, zeroing the last coordinate keeps $p_{< 2m}, q_{< 2m}$ in the unit ball, forcing $p_{< 2m} = q_{< 2m} = \widetilde{w}^{(m)}$, and if $p_{2m} \ne 0$ then water-filling $(\widetilde{w}^{(m)}, |p_{2m}|)$ strictly raises the strictly positive minimum entry $2^{-(m-1)}$ of $\widetilde{w}^{(m)}$, forcing norm strictly above $1$ by extremality of $\widetilde{w}^{(m)}$). The signed-permutation orbit of $w^{(m)}$ in $\mathbb{R}^{2m+1}$ has $2 m$ strictly positive entries (one singleton $1$, $m - 2$ pairs, and one triple) plus one zero, giving exact cardinality
+\begin{equation}\label{eq:52}
+\frac{(2 m + 1)!}{1! \cdot (2!)^{m - 2} \cdot 3! \cdot 1!} \cdot 2^{2 m}
+= \frac{2}{3}\,2^m\,(2 m + 1)!.
+\end{equation}
+
+Since $\frac{2}{3} 2^m \ge \frac{4}{3} > 1$ for all $m \ge 1$, combining \eqref{eq:51}, \eqref{eq:52}, and Proposition 4.1 proves all inequalities in \eqref{eq:48}.
+
+Finally, for \eqref{eq:49}, we prove $\|x\|_2 \le \|x\|_{(TS)^m}$ (dimension $2 m + 1$) and $\|z\|_{S((TS)^{m-1})} \le \sqrt{2} \|z\|_2$ (for $m \ge 1$, dimension $2 m$) by induction on $m$. At $m = 0$, $\|x\|_{(TS)^0} = |x_0| = \|x\|_2$, and for $S(\mathrm{base})$ on $\mathbb{R}^2$, $|z_0| + |z_1| \le \sqrt{2} \|z\|_2$. Passing from $d = 2 m + 1$ to $d + 2$ under $T \circ S$, let $y = x^* \in \mathbb{R}^{d+2}$, put $c = y_{d+1} \ge 0$, and write $y_i = c + \delta_i$ ($i \le d$); if $u \in \mathbb{R}^d$ is the water-filling of $(y_0, \dots, y_d)$ (trivial when $y_d = 0$), with active tail $P = \{i < d : y_i \le \gamma\}$ of size $r \in \{1, \dots, d\}$ and $\Delta = \sum_{i \in P} \delta_i$, then $r \gamma = (r + 1) c + \Delta + \delta_d$, $\sum_{i \in P} \delta_i^2 \le r^{-1}(c + \Delta + \delta_d) \Delta$, and $\Delta \ge r \delta_d$, giving
+\begin{equation}\label{eq:53}
+\sum_{i=0}^{d-1} u_i^2 - \sum_{k=0}^{d+1} y_k^2
+\ge \frac{c^2}{r} + \frac{c(\Delta + 2 \delta_d)}{r} + \frac{\delta_d^2}{r} \ge 0,
+\end{equation}
+
+so $\|x\|_2 \le \|u\|_2 \le \|u\|_{(TS)^m} = \|x\|_{(TS)^{m+1}}$. Applying the identical $T \circ S$ quadratic monotonicity to the dual chain $T((ST)^m) = T(S(T((ST)^{m-1})))$ gives $\|y\|_{T((ST)^m)} \ge 2^{-1/2} \|y\|_2$ for all $m \ge 0$, hence by duality $\|z\|_{S((TS)^m)} \le \sqrt{2} \|z\|_2$ and $\|x\|_{(TS)^m} \le \sqrt{2} \|x\|_2$ for all $m \ge 0$. Euclidean duality between $(ST)^m$ and $(TS)^m$ immediately yields $2^{-1/2} \|x\|_2 \le \|x\|_{(ST)^m} \le \|x\|_2$.
+\end{proof}
+
+\section{Exact Numerical Illustrations and Formal Verification}
+
+\subsection{Exact Numerical Illustrations}
+
+Table~\ref{tab:ym} displays exact rational values on the three-block sharpness spaces $Y_m = S^{m^3 - m^2} T^{m^2 - m} S^{m - 1}(\mathbb{R})$ (dimension $n = m^3$) for $m \in \{2, 3, 4, 5, 10\}$: the exact Luxemburg gap $\|v^{(m)}\|_{Y_m} / \|v^{(m)}\|_{F_{Y_m}}^{\mathrm{Lux}} = 2 - 1 / m$ on $v^{(m)} = \sum_{i=0}^{m-1} e_i$ (where $\|v^{(m)}\|_{Y_m} = m$ and $\|v^{(m)}\|_{F_{Y_m}}^{\mathrm{Lux}} = m^2 / (2 m - 1)$), the exact Amemiya gap $\|v^{(m^2)}\|_{F_{Y_m}}^{\mathrm{Orl}} / \|v^{(m^2)}\|_{Y_m} = 2$ on $v^{(m^2)} = \sum_{i=0}^{m^2 - 1} e_i$ (where $\|v^{(m^2)}\|_{Y_m} = \|v^{(m^2)}\|_{F_{Y_m}}^{\mathrm{Lux}} = m$ and $\|v^{(m^2)}\|_{F_{Y_m}}^{\mathrm{Orl}} = 2 m$), and the universal lower bound $2 - 2 / m + 1 / m^2 = (2 m^2 - 2 m + 1) / m^2$ of Theorem 2.6 valid simultaneously against every generalized Orlicz function $\Phi$ in both the Luxemburg and Amemiya--Orlicz norms.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact rational sandwich ratios and universal simultaneous Orlicz lower bounds on $Y_m$.}
+\label{tab:ym}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$m$ & $n = m^3$ & $\|v^{(m)}\|_{F_{Y_m}}^{\mathrm{Lux}}$ & $\|v^{(m)}\|_{Y_m} / \|v^{(m)}\|_{F_{Y_m}}^{\mathrm{Lux}}$ & $\|v^{(m^2)}\|_{F_{Y_m}}^{\mathrm{Orl}} / \|v^{(m^2)}\|_{Y_m}$ & $(2 m^2 - 2 m + 1) / m^2$ & Decimal \\
+\midrule
+$2$ & $8$ & $4/3$ & $3/2$ & $2$ & $5/4$ & $1.2500$ \\
+$3$ & $27$ & $9/5$ & $5/3$ & $2$ & $13/9$ & $1.4444$ \\
+$4$ & $64$ & $16/7$ & $7/4$ & $2$ & $25/16$ & $1.5625$ \\
+$5$ & $125$ & $25/9$ & $9/5$ & $2$ & $41/25$ & $1.6400$ \\
+$10$ & $1000$ & $100/19$ & $19/10$ & $2$ & $181/100$ & $1.8100$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:poly} compares the exact vertex counts $v(B_X)$ and facet counts $f(B_X)$ (with numbers of signed-permutation orbits in parentheses) of the unit-step alternating ST-spaces $(ST)^m(\mathbb{R})$ for $m = 1, 2, 3$ (for the dual spaces $(TS)^m(\mathbb{R})$, $v$ and $f$ swap identically) against the Theorem 4.4 lower bound $\frac{2}{3} 2^m (2 m + 1)!$, and contrasts their rapid growth in $n^{-1} \ln v(B_X)$ with Gowers's $4$-geometric dyadic $\ell_2^{4^L}$ polytopes $G_1 = T^2 S(\mathbb{R})$ (the regular $24$-cell in $\mathbb{R}^4$, self-dual up to isometric scaling with $v = f = 24$) and $G_2 = T^8 S^4 T^2 S(\mathbb{R})$ in $\mathbb{R}^{16}$, both governed by the Theorem 4.3(1) single-exponential bound $e^{7 n}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact vertex and facet counts of alternating $(ST)^m(\mathbb{R})$ and dyadic $G_L$ polytopes.}
+\label{tab:poly}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrrrlr@{}}
+\toprule
+Space $X$ & $n$ & $\mathrm{alt}$ & $v(B_X)$ (orbits) & $f(B_X)$ (orbits) & Bound or rate & $n^{-1} \ln v(B_X)$ \\
+\midrule
+$(ST)^1(\mathbb{R})$ & $3$ & $1$ & $12$ ($1$) & $14$ ($2$) & $\min \ge 8 > 6$ & $0.8283$ \\
+$(ST)^2(\mathbb{R})$ & $5$ & $3$ & $440$ ($3$) & $602$ ($5$) & $\min \ge 320 > 120$ & $1.2174$ \\
+$(ST)^3(\mathbb{R})$ & $7$ & $5$ & $64708$ ($10$) & $104358$ ($17$) & $\min \ge 26880 > 5040$ & $1.5825$ \\
+$G_1$ ($L = 1$) & $4$ & $1$ & $24$ ($2$) & $24$ ($1$) & $\max \le e^{7 n}$ & $0.7945$ \\
+$G_2$ ($L = 2$) & $16$ & $3$ & $45707744$ ($6$) & $29652960$ ($3$) & $\max \le e^{7 n}$ & $1.1024$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lean Formalization and Verification}
+
+The complete formalization is contained in the self-contained module \leandecl{Mathoverflow279708.lean} (available at \url{https://github.com/shubhamphal/mathoverflow-279708}), importing only \leandecl{Mathlib.Analysis.Convex.Extreme} and \leandecl{Mathlib.\allowbreak MeasureTheory.\allowbreak Integral.\allowbreak IntervalIntegral.\allowbreak FundThmCalculus}. Every public definition is written directly without tactic blocks and matches the standard analytic and geometric objects of Sections 2--4:
+\begin{itemize}\raggedright
+\item discrete ST-spaces: \leandecl{IsOneSymmetricNorm}, \leandecl{dualNorm}, \leandecl{opT}, \leandecl{opS}, \leandecl{IsSTSpace}, \leandecl{STWord}, \leandecl{stNorm}, \leandecl{stFund}, \leandecl{waterFillLevel}, \leandecl{waterFill}, \leandecl{interleavedWord}, and \leandecl{greedyOrliczWord};
+\item Orlicz and Gowers--Orlicz norms: \leandecl{IsOrliczFunction}, \leandecl{orliczNorm}, \leandecl{amemiyaNorm}, \leandecl{IsGenOrliczFunction}, \leandecl{gowersStep}, \leandecl{gowersOrlicz}, \leandecl{fenchelMinorant}, and the derivative \leandecl{gowersOrliczDeriv};
+\item Gowers sequence spaces: \leandecl{prefixSTWord}, \leandecl{seqGowersOrlicz}, \leandecl{stSeqNorm}, the domain predicates \leandecl{MemSTSeqSpace} and \leandecl{MemOrliczSeqSpace}, and the norms \leandecl{seqOrliczNorm} and \leandecl{seqAmemiyaNorm};
+\item function and limit spaces: \leandecl{IsStepFuncOn}, \leandecl{funcRearr}, \leandecl{embedStepVec}, \leandecl{IsCompactStepFunc}, \leandecl{funcDualNorm}, \leandecl{funcOpT}, \leandecl{funcWaterFillLevel}, \leandecl{funcOpS}, \leandecl{FuncSTSpec}, \leandecl{funcHorizon}, \leandecl{funcSTNorm}, \leandecl{funcSTGrowth}, \leandecl{contGowersStep}, \leandecl{wordToFuncSpec}, \leandecl{funcGowersOrlicz}, \leandecl{funcOrliczNorm}, \leandecl{funcAmemiyaNorm}, \leandecl{dualGrowth}, \leandecl{IsGrowthFunction}, \leandecl{limitGowersNorm}, \leandecl{growthCross}, \leandecl{growthOrlicz}, \leandecl{halfLineCross}, \leandecl{IsHalfLineGrowth}, \leandecl{IsBiHalfLineGrowth}, \leandecl{halfLineGowersNorm}, the half-line modular \leandecl{halfLineGrowthOrlicz}, the norms \leandecl{halfLineOrliczNorm} and \leandecl{halfLineAmemiyaNorm}, \leandecl{fenchelConj}, \leandecl{IsSmoothNFunction}, and \leandecl{orliczToGrowth};
+\item ST-polytopes: \leandecl{stUnitBall}, \leandecl{stVertices}, \leandecl{IsUnitExposedFace}, \leandecl{stFacets}, \leandecl{blockDim}, \leandecl{blockSTWord}, \leandecl{IsGeometricBlocks}, \leandecl{blockExpConst}, \leandecl{altCount}, \leandecl{lpNorm}, \leandecl{altSTWord}, \leandecl{altTSWord}, and \leandecl{gowersDyadicBlocks}.
+\end{itemize}
+
+The main affirmative resolution \leandecl{mathoverflow\_279708} avoids building the constant $2$ into its statement, quantifying existentially over $C \ge 1$ for all \leandecl{IsSTSpace n nu} and deriving it directly from \leandecl{mathoverflow\_279708\_sharp\_two} and \leandecl{stSpace\_luxemburg\_amemiya\_sandwich}, while non-vacuity and optimality are established by the family $Y_m$ in \leandecl{stSpace\_simultaneous\_constant\_two\_sharp} and the minimax theorem \leandecl{stSpace\_minimax\_orlicz\_constant\_eq\_two}. All twenty-two exported theorems compile with zero warnings under the strict Mathlib linter suite and depend solely on the three foundational Lean axioms \leandecl{propext}, \leandecl{Classical.choice}, and \leandecl{Quot.sound}. Table~\ref{tab:lean} indexes the principal public definitions and all twenty-two exported theorems in strictly ascending line order.
+
+\begin{table}[htbp]
+\centering
+\caption{Principal public definitions and all twenty-two exported theorems in \leandecl{Mathoverflow279708.lean}.}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabular}{@{}lp{0.51\textwidth}r@{}}
+\toprule
+Lean declaration & Mathematical role & Line \\
+\midrule
+\leandecl{IsSTSpace} & Inductive predicate for discrete Gowers ST-spaces starting at $n = 1$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L72}{\leandecl{L72}} \\
+\leandecl{IsOrliczFunction} & Nondegenerate convex Orlicz function predicate on $[0, \infty)$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L135}{\leandecl{L135}} \\
+\leandecl{orliczNorm} & Finite-dimensional Luxemburg norm on $\mathbb{R}^n$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L146}{\leandecl{L146}} \\
+\leandecl{amemiyaNorm} & Finite-dimensional Amemiya--Orlicz norm on $\mathbb{R}^n$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L150}{\leandecl{L150}} \\
+\leandecl{gowersOrlicz} & Canonical discrete Gowers--Orlicz function $F_w$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L159}{\leandecl{L159}} \\
+\leandecl{limitGowersNorm} & Continuum Gowers limit norm on step functions on $[0, t)$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L362}{\leandecl{L362}} \\
+\leandecl{halfLineGrowthOrlicz} & Half-line canonical Orlicz function $F_\lambda$ on $(0, \infty)$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L395}{\leandecl{L395}} \\
+\leandecl{stVertices} & Extreme point set of the discrete ST-space unit ball $B_w$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L444}{\leandecl{L444}} \\
+\leandecl{stFacets} & Facet set (maximal unit exposed faces) of $B_w$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L453}{\leandecl{L453}} \\
+\leandecl{blockExpConst} & Single-exponential geometric-block exponent $3 + 4 / (\sqrt{\alpha} - 1)$ & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L475}{\leandecl{L475}} \\
+\leandecl{isSTSpace\_iff\_stWord} & Equivalence of \leandecl{IsSTSpace} and syntactic words \leandecl{STWord} (Prop. 2.1) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L1359}{\leandecl{L1359}} \\
+\leandecl{stNorm\_isOneSymmetricNorm} & Positivity of dimension and membership in $\mathcal{F}_n$ (Prop. 2.1) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L1373}{\leandecl{L1373}} \\
+\leandecl{opS\_eq\_waterFill} & Exact $\ell_1$-conserving water-filling formula for $S$ (Prop. 2.1) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L1453}{\leandecl{L1453}} \\
+\leandecl{stNorm\_dual\_and\_fundamental} & Isometric duality and $\lambda_w(m) \lambda_{w^*}(m) = m$ (Prop. 2.1) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L1664}{\leandecl{L1664}} \\
+\leandecl{orliczNorm\_isNorm\_and\_amemiya\_bounds} & Luxemburg norm axioms and factor-$2$ Amemiya comparison (Lem. 2.2) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L2016}{\leandecl{L2016}} \\
+\leandecl{gowersOrlicz\_structure\_and\_young} & Convexity, integral law \eqref{eq:6}, and Young inequality \eqref{eq:19} (Lem. 2.3) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L2655}{\leandecl{L2655}} \\
+\leandecl{stSpace\_luxemburg\_amemiya\_sandwich} & Discrete Luxemburg--Gowers--Amemiya sandwich (Thm. 1.1, Thm. 2.4) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L2847}{\leandecl{L2847}} \\
+\leandecl{mathoverflow\_279708\_sharp\_two} & Universal factor-$2$ Orlicz renorming of all ST-spaces (Thm. 2.4) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L2876}{\leandecl{L2876}} \\
+\leandecl{mathoverflow\_279708} & Main resolution of Gowers Sec. 7(A) and MO 279708 (Thm. 1.1) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L2886}{\leandecl{L2886}} \\
+\leandecl{stSpace\_simultaneous\_constant\_two\_sharp} & Simultaneous $2 - 2/m + 1/m^2$ lower bound on $Y_m$ (Thm. 2.6) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L2995}{\leandecl{L2995}} \\
+\leandecl{stSpace\_minimax\_orlicz\_constant\_eq\_two} & Exact universal minimax Orlicz constant $C^* = 2$ (Thm. 2.6) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L3397}{\leandecl{L3397}} \\
+\leandecl{discrete\_orlicz\_to\_stSpace\_renorming} & Discrete greedy converse with factors $1/2$ and $8$ (Thm. 2.7) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L3566}{\leandecl{L3566}} \\
+\leandecl{stSeqSpace\_luxemburg\_amemiya\_sandwich} & Gowers sequence spaces $\ell_U = \ell_{F_U}$ and sandwich (Thm. 2.8) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L3969}{\leandecl{L3969}} \\
+\leandecl{funcSTSpace\_embedding\_and\_sandwich} & Function ST-spaces, sandwich, and discrete embedding (Thm. 3.1(1)) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L5392}{\leandecl{L5392}} \\
+\leandecl{funcSTNorm\_growth\_comparison} & Gowers Corollary 11 pointwise growth comparison (Thm. 3.1(2)) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L5662}{\leandecl{L5662}} \\
+\leandecl{limitGowersSpace\_duality\_and\_sandwich} & Limit spaces $L_\lambda^t$: duality, sandwich, $L_\infty$ regime (Thm. 3.2) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L5894}{\leandecl{L5894}} \\
+\leandecl{halfLineGowersSpace\_and\_fenchel\_duality} & Half-line $L_\lambda(0, \infty)$, $(F_\lambda)^* = F_{\lambda^*}$, $|u|^p/p$ (Thm. 3.2) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L6221}{\leandecl{L6221}} \\
+\leandecl{orlicz\_to\_gowers\_bijective\_renorming} & Bijective smooth Young $N$-function converse (Thm. 1.2, Thm. 3.2) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L6274}{\leandecl{L6274}} \\
+\leandecl{stUnitBall\_polytope\_and\_facet\_duality} & Polytopality, polar facet count, and one-step $S$-bound (Prop. 4.1) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L6679}{\leandecl{L6679}} \\
+\leandecl{geometric\_block\_stPolytope\_single\_exp} & $\alpha$-geometric single-exponential bound (Thm. 1.3(1), Thm. 4.2) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L7486}{\leandecl{L7486}} \\
+\leandecl{lp\_and\_orlicz\_dyadic\_stPolytope\_approximation} & Explicit $G_L$, $\ell_p^n$, and $\ell_\Phi^n$ ST-polytopes (Thm. 4.3) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L7877}{\leandecl{L7877}} \\
+\leandecl{alternating\_stPolytope\_superexponential} & $(2/3) 2^m (2m+1)!$ lower bound on $(ST)^m$ and $(TS)^m$ (Thm. 4.4) & \href{https://github.com/shubhamphal/mathoverflow-279708/blob/main/Mathoverflow279708.lean#L8285}{\leandecl{L8285}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+
+\begin{thebibliography}{99}
+
+\bibitem{Barvinok2014}
+A.~Barvinok, \emph{Thrifty approximations of convex bodies by polytopes}, Int. Math. Res. Not. IMRN \textbf{2014} (2014), no.~16, 4341--4356. \url{https://doi.org/10.1093/imrn/rnt078}
+
+\bibitem{CarlPajor1988}
+B.~Carl and A.~Pajor, \emph{Gelfand numbers of operators with values in a Hilbert space}, Invent. Math. \textbf{94} (1988), no.~3, 479--504. \url{https://doi.org/10.1007/BF01394273}
+
+\bibitem{FigielLindenstraussMilman1977}
+T.~Figiel, J.~Lindenstrauss, and V.~D. Milman, \emph{The dimension of almost spherical sections of convex bodies}, Acta Math. \textbf{139} (1977), 53--94. \url{https://doi.org/10.1007/BF02392234}
+
+\bibitem{Gluskin1981}
+E.~D. Gluskin, \emph{Diameter of the Minkowski compactum is approximately equal to $n$}, Funct. Anal. Appl. \textbf{15} (1981), no.~1, 57--58. \url{https://doi.org/10.1007/BF01082381}
+
+\bibitem{Gowers1999}
+W.~Timothy Gowers, \emph{Polytope approximations of the unit ball of $\ell_p^n$}, in Convex Geometric Analysis (Berkeley, CA, 1996), Math. Sci. Res. Inst. Publ., vol.~34, Cambridge Univ. Press, Cambridge, 1999, pp.~89--109. \url{https://doi.org/10.1017/9781009701761.010}
+
+\bibitem{HudzikMaligranda2000}
+H.~Hudzik and L.~Maligranda, \emph{Amemiya norm equals Orlicz norm in general}, Indag. Math. (N.S.) \textbf{11} (2000), no.~4, 573--585. \url{https://doi.org/10.1016/S0019-3577(00)80026-9}
+
+\bibitem{LindenstraussTzafriri1996}
+J.~Lindenstrauss and L.~Tzafriri, \emph{Classical Banach Spaces I and II}, Classics in Mathematics, Springer-Verlag, Berlin, 1996. \url{https://doi.org/10.1007/978-3-662-53294-2}
+
+\bibitem{ChoiMO279708}
+Yemon Choi en a marre, \emph{Have there been further developments on this scheme for polytope approximations to the unit ball of $\ell_p^n$}, MathOverflow question 279708, August 27, 2017. \url{https://mathoverflow.net/questions/279708}
+
+\end{thebibliography}
+
+\end{document}
