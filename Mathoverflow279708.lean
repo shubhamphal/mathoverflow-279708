@@ -7380,7 +7380,7 @@ private theorem s3_aS {n} (E : 1 ≤ n) (x : Fin n → ℝ) (F : Finset ℕ) (I 
   refine (s3_z c).trans ?_; push_cast; rw [Real.exp_add]
   exact mul_le_mul ((pow_le_pow_left₀ (b := Real.exp 1) zero_le_two
    (by linarith [Real.add_one_le_exp (1 : ℝ)]) n).trans_eq (by rw [← Real.exp_nat_mul, mul_one]))
-   ((Finset.prod_le_prod (fun _ _ => Nat.cast_nonneg _) fun q _ => ch q).trans_eq
+   ((Finset.prod_le_prod₀ (fun _ _ => Nat.cast_nonneg _) fun q _ => ch q).trans_eq
     (by rw [← Real.exp_sum, ← Finset.sum_mul, ← Finset.mul_sum]))
    (Finset.prod_nonneg fun _ _ => Nat.cast_nonneg _) (by positivity)
 private theorem s3_aT {m} (w : STWord m) : ∀ b (x : Fin (m + b) → ℝ), x ∈ stVertices (iterS b w) → ∃
